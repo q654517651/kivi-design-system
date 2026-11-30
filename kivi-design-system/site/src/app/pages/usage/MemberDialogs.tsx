@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Avatar, Button, Dialog, IconButton, Input, Menu, MenuItem, ScrollArea, TabItem, Tabs, toast } from '@kivi';
+import { Avatar, Button, Dialog, IconButton, Input, Menu, MenuItem, ScrollArea, toast } from '@kivi';
 import { AmountPicker } from '../../parts/kiwi/AmountPicker';
 import {
   addMember,
@@ -311,13 +311,7 @@ export function ProjectsDialog({ memberId, onClose }: { memberId?: string; onClo
   );
 }
 
-/** 调整权限：成员 / 组负责人 / 部门（项目）负责人。只管某个组的人只能设、取消本组的组负责人 */
-const ROLE_HINT: Record<KwMemberRole, string> = {
-  member: '只能看自己的用量',
-  'group-admin': '能看和管本组的用量、成员和额度',
-  'unit-admin': '能看和管整块的用量、成员和额度，能建删分组、指定负责人',
-};
-
+/** 调整权限：成员 / 组负责人 / 部门（项目）负责人，下拉选（11-30 用户定，不写说明）。只管某个组的人只能设、取消本组的组负责人 */
 export function RoleDialog({ memberId, unitId, access, onClose }: { memberId?: string; unitId?: string; access: KwAccess; onClose: () => void }) {
   const state = useKiwi((s) => s);
   const member = state.members.find((m) => m.id === memberId);
@@ -362,16 +356,12 @@ export function RoleDialog({ memberId, unitId, access, onClose }: { memberId?: s
         </>
       }
     >
-      <div className="app-kw-form">
-        <Tabs variant="segment" value={role} onChange={(v) => setRole(v as KwMemberRole)}>
-          {[...new Set([...options, current])].map((r) => (
-            <TabItem key={r} value={r}>
-              {MEMBER_ROLE_LABEL[dim][r]}
-            </TabItem>
-          ))}
-        </Tabs>
-        <span className="app-kw-form__hint">{ROLE_HINT[role]}</span>
-      </div>
+      <FilterSelect
+        label="权限"
+        value={role}
+        options={[...new Set([...options, current])].map((r) => ({ value: r, label: MEMBER_ROLE_LABEL[dim][r] }))}
+        onChange={(v) => setRole(v as KwMemberRole)}
+      />
     </Dialog>
   );
 }
