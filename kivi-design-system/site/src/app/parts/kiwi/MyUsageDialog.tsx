@@ -4,7 +4,6 @@ import { useBalance, useDB } from "../../data/db";
 import {
   ME,
   modelInfo,
-  pct,
   statsOf,
   usd,
   useKiwi,
@@ -25,7 +24,7 @@ import {
 
 /*
   「我的用量」（11-27 原型）：账号菜单里点开，人人都有，只看自己。
-  上面：当前剩余（= 右上角余额）、额度条（本周已用 / 周剩余 / 临时剩余）、采纳率下载率；右上「申请临时额度」（正式站跳飞书流程）。
+  上面：当前剩余（= 右上角余额）、额度条（本周已用 / 周剩余 / 临时剩余）；右上「申请临时额度」（正式站跳飞书流程）。
   下面直接是消耗明细（时间、模型筛选，分页）。不放「我的申请」：申请在飞书审批里，状态同步不过来（11-27 用户定），所以也不分页签。
   照用户给的即梦「积分详情」弹窗的结构。
 */
@@ -140,12 +139,6 @@ function MyUsage() {
           { label: "临时额度剩余", value: s.tempLeft, tone: "temp" },
         ]}
       />
-      <div className="app-kw-mine__meta">
-        <span>周上限 {s.weeklyLimit.toLocaleString()}，每周一 00:00 重置</span>
-        <span>先扣周额度，再扣临时额度；临时额度不随周清零</span>
-        <span>采纳率 {pct(me.adoption)}</span>
-        <span>下载率 {pct(me.download)}</span>
-      </div>
 
       <div className="app-kw-mine__records">
         <div className="app-kw-filters">
