@@ -103,7 +103,7 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
               <TabItem value="temp">临时额度</TabItem>
               <TabItem value="week">周额度</TabItem>
             </Tabs>
-            <span className="app-kw-form__hint">{kind === 'week' ? '加在现有周上限上，以后每周都按新上限发放' : '单独入账，不随周清零，先扣完周额度才扣它'}</span>
+            <span className="app-kw-form__hint">{kind === 'week' ? '加在现有周上限上，以后每周都按新上限发放' : '单独入账，不随周清零，先扣它再扣周额度'}</span>
           </div>
         )}
         {mode === 'temp' && (

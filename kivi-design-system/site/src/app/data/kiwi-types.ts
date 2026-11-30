@@ -42,8 +42,13 @@ export interface KwMember {
   projects: KwPlace[];
   /** 周上限：挂在人身上，每周一 00:00 发放、重置 */
   weeklyLimit: number;
-  /** 临时额度剩余：管理员加的，不随周清零，先扣周额度再扣它 */
+  /** 临时额度：管理员加的，不随周清零，先扣它再扣周额度（11-30 用户：一直都是先扣临时额度）。存的是本周开始时的量加上本周加减的，剩多少按本周已用现算 */
   tempLeft: number;
+  /**
+   * 本周记账点：管理员调额度那一刻记下来（先扣临时额度，所以中途补的临时额度要从这一刻起算）。
+   * week = 那一周的周一，used = 那时本周已用，weekUsed = 那时已从周额度里扣的。不是这周的就当没有
+   */
+  mark?: { week: number; used: number; weekUsed: number };
   /** 活跃度：生成消耗记录用（0 = 本周没用过） */
   activity: number;
   /** 采纳率、下载率（0–1，口径以 KIVI 现有埋点为准） */

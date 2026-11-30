@@ -134,10 +134,10 @@ function MyUsage() {
       </div>
       <QuotaBar
         parts={[
-          // 剩余在左、已用在右（11-30 用户：用掉的应该在右边）。先扣周额度再扣临时额度，
-          // 所以周额度剩余挨着已用：用的时候分界线往左走，先吃掉绿色、再吃橙色
-          { label: "临时额度剩余", value: s.tempLeft, tone: "temp" },
+          // 剩余在左、已用在右（11-30 用户：用掉的应该在右边）。先扣临时额度再扣周额度，
+          // 所以临时额度剩余挨着已用：用的时候分界线往左走，先吃掉橙色、再吃绿色
           { label: "周额度剩余", value: s.weekLeft, tone: "week" },
+          { label: "临时额度剩余", value: s.tempLeft, tone: "temp" },
           { label: "本周已用", value: s.weekUsed, tone: "used" },
         ]}
       />

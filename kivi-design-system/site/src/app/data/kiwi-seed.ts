@@ -171,6 +171,8 @@ export function seedKiwi(): KwState {
     projects: [{ unitId: 'pu-drama', groupId: 'pg-make' }, { unitId: 'pu-kivi' }],
     weeklyLimit: 3000,
     tempLeft: 500,
+    // 先扣临时额度：这 500 是本周已经从周额度用掉 1500 之后才加的，所以还剩着
+    mark: { week: weekStart(), used: 1500, weekUsed: 1500 },
     activity: 0.5,
     adoption: 0.42,
     download: 0.31,

@@ -10,14 +10,14 @@ import { createStore, uid, useStore } from './store';
   11-30 用户定：两个维度，架构（部门 → 组）和项目（业务线 → 项目分组，可以不分），都只有两层；
   额度挂在人身上（一人一份），两个维度看到的是同一个数；人最多在 2 个项目，分摊 100% 或各 50%。
   只要是管理员都能调额度、加人移人、标项目。页面只读这里、调这里的动作；所有改动都写操作日志。
-  「我」的余额就是右上角那个余额（db.balance）：周额度先扣、临时额度后扣，
-  所以「我」的周剩余 = 余额 − 临时剩余，给「我」加额度时余额跟着加。
+  「我」的余额就是右上角那个余额（db.balance）：先扣临时额度、再扣周额度（11-30 用户定），
+  「我」的本周已用 = 周上限 + 临时额度 − 余额，给「我」加额度时余额跟着加。
 */
 
 export * from './kiwi-seed';
 export type * from './kiwi-types';
 
-export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 3, init: seedKiwi });
+export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 4, init: seedKiwi });
 export const useKiwi = <S,>(selector: (s: KwState) => S) => useStore(kiwi, selector);
 
 /** 当前操作人（演示里就是「我」） */
@@ -132,18 +132,29 @@ export interface KwStats {
   cost: number;
 }
 
-/** 一个成员这周的额度和花费；「我」按右上角余额算 */
+/**
+ * 一个成员这周的额度和花费。先扣临时额度、再扣周额度（11-30 用户：一直都是先扣临时额度）。
+ * tempLeft 存的是记账点那一刻的临时额度：之后的消耗先从它里面扣，扣完了才动周额度。
+ * 「我」按右上角余额算：周剩余不会超过记账点时的周剩余，余额里多出来的就是临时额度。
+ */
 export function statsOf(m: KwMember, balance = db.get().balance, now = Date.now()): KwStats {
+  const ws = weekStart(now);
+  const mark = m.mark?.week === ws ? m.mark : { week: ws, used: 0, weekUsed: 0 };
   if (m.id === ME) {
-    const tempLeft = Math.max(0, Math.min(m.tempLeft, balance));
-    const weekLeft = Math.max(0, balance - tempLeft);
-    const weekUsed = Math.max(0, m.weeklyLimit - weekLeft);
+    const weekLeft = Math.max(0, Math.min(m.weeklyLimit - mark.weekUsed, balance));
+    const tempLeft = Math.max(0, balance - weekLeft);
+    const weekUsed = m.weeklyLimit - weekLeft + Math.max(0, m.tempLeft - tempLeft);
     return { weeklyLimit: m.weeklyLimit, weekUsed, weekLeft, tempLeft, cost: weekUsed * KIWI_USD };
   }
-  const weekUsed = recordsOf(m, weekStart(now), now + 1, now).reduce((sum, r) => sum - r.amount, 0);
-  const weekLeft = Math.max(0, m.weeklyLimit - weekUsed);
-  return { weeklyLimit: m.weeklyLimit, weekUsed, weekLeft, tempLeft: m.tempLeft, cost: weekUsed * KIWI_USD };
+  const weekUsed = recordsOf(m, ws, now + 1, now).reduce((sum, r) => sum - r.amount, 0);
+  const since = Math.max(0, weekUsed - mark.used);
+  const tempLeft = Math.max(0, m.tempLeft - since);
+  const weekLeft = Math.max(0, m.weeklyLimit - mark.weekUsed - Math.max(0, since - m.tempLeft));
+  return { weeklyLimit: m.weeklyLimit, weekUsed, weekLeft, tempLeft, cost: weekUsed * KIWI_USD };
 }
+
+/** 调额度前记一个账点：之后按「这一刻的临时额度剩余 + 已从周额度扣的」接着算 */
+const markNow = (s: KwStats) => ({ tempLeft: s.tempLeft, mark: { week: weekStart(), used: s.weekUsed, weekUsed: s.weeklyLimit - s.weekLeft } });
 
 export const usd = (kiwiAmount: number) => `$${(kiwiAmount * KIWI_USD).toFixed(2)}`;
 export const money = (n: number) => `$${n.toFixed(2)}`;
@@ -205,11 +216,12 @@ export async function applyQuota(ids: string[], op: QuotaOp, { retry = false, sc
       if (p.error) return { id, ok: false, error: p.error };
       const where = scope ? scopeText(scope.dim, placeIn(m, scope.dim, scope.unitId)) : scopeText('org', m.org);
       if (op.kind === 'temp') {
-        patchMember(id, { tempLeft: statsOf(m).tempLeft + op.value });
+        const s0 = statsOf(m);
+        patchMember(id, { ...markNow(s0), tempLeft: s0.tempLeft + op.value });
         bumpBalance(id, op.value);
         log({ action: op.value >= 0 ? '增加临时额度' : '减少临时额度', target: m.name, before: String(p.before), after: String(p.after), scope: where });
       } else {
-        patchMember(id, { weeklyLimit: p.after });
+        patchMember(id, { ...markNow(statsOf(m)), weeklyLimit: p.after });
         bumpBalance(id, p.after - p.before);
         log({ action: op.kind === 'set-limit' ? '调整周上限' : '增加周额度', target: m.name, before: String(p.before), after: String(p.after), scope: where });
       }
