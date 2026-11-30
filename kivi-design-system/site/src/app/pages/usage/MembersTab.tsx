@@ -160,7 +160,7 @@ export function MembersTab({
             <Menu>
               <MenuItem onClick={() => onQuota('limit', [m.id])}>调整周上限</MenuItem>
               <MenuItem onClick={() => onQuota('temp', [m.id])}>增加临时额度</MenuItem>
-              {/* 项目维度只看和调额度：成员自动同步、没有子分组、高级管理员在后台指定 */}
+              {/* 项目维度只看和调额度：成员自动同步、没有子分组、超级管理员在后台指定 */}
               {dim === 'org' && canMove(m.unitId) && <MenuItem onClick={() => onMove([m.id])}>调整子分组</MenuItem>}
               {/* 自己不能改自己的权限、不能删除自己（不然自己就管不了了） */}
               {dim === 'org' && m.id !== ME && <MenuItem onClick={() => onRole(m.id, m.unitId)}>调整权限</MenuItem>}

@@ -25,7 +25,7 @@ import { FilterSelect } from '../../parts/kiwi/FilterSelect';
   成员的几个弹窗（只在部门维度：项目成员由 KIVI 自动同步，面板里不能加人、移人、调分组，11-30 用户定）：
   - 添加成员：从飞书通讯录里搜人（演示是一份假名单），选部门、子分组、填初始周上限。已经在的直接标出来不能选；后端也再拦一次。
   - 调整子分组 / 批量移到子分组：同一个部门里换组，之前的消耗按原来的组算。
-  - 调整权限：成员 / 管理员，下拉选。高级管理员只在 KIVI 管理后台指定，面板里不能设。
+  - 调整权限：成员 / 管理员，下拉选。超级管理员只在 KIVI 管理后台指定，面板里不能设。
 */
 
 const DEFAULT_LIMIT = '3000';
@@ -215,7 +215,7 @@ export function MoveMemberDialog({ memberIds, scope, groups, onDone, onClose }: 
   );
 }
 
-/** 调整权限：成员 / 管理员 / 高级管理员，下拉选（11-30 用户定，不写说明）。只管某个组的人只能设、取消本组的管理员 */
+/** 调整权限：成员 / 管理员 / 超级管理员，下拉选（11-30 用户定，不写说明）。只管某个组的人只能设、取消本组的管理员 */
 export function RoleDialog({ memberId, unitId, onClose }: { memberId?: string; unitId?: string; onClose: () => void }) {
   const state = useKiwi((s) => s);
   const member = state.members.find((m) => m.id === memberId);
@@ -223,7 +223,7 @@ export function RoleDialog({ memberId, unitId, onClose }: { memberId?: string; u
   const dim = unit?.dim ?? 'org';
   const current = member && unitId ? roleOfMember(member, unitId, state) : 'member';
   const inGroup = !!(member && unit && placeIn(member, dim, unit.id)?.groupId);
-  // 高级管理员只在 KIVI 管理后台指定：面板里只能在成员 / 管理员之间改，本来就是高级管理员的不能改
+  // 超级管理员只在 KIVI 管理后台指定：面板里只能在成员 / 管理员之间改，本来就是超级管理员的不能改
   const fixed = current === 'unit-admin';
   const options: KwMemberRole[] = fixed ? ['unit-admin'] : ['member', ...(inGroup ? (['group-admin'] as const) : [])];
   const [role, setRole] = useState<KwMemberRole>('member');
@@ -250,7 +250,7 @@ export function RoleDialog({ memberId, unitId, onClose }: { memberId?: string; u
       onOpenChange={(v) => !v && !busy && onClose()}
       size={400}
       title={`调整权限 · ${member?.name ?? ''}`}
-      description={fixed ? '高级管理员在 KIVI 管理后台指定' : unit ? `在「${unit.name}」里的权限` : undefined}
+      description={fixed ? '超级管理员在 KIVI 管理后台指定' : unit ? `在「${unit.name}」里的权限` : undefined}
       footer={
         <>
           <Button size={36} variant="secondary" disabled={busy} onClick={onClose}>

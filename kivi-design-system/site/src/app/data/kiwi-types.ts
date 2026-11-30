@@ -1,7 +1,7 @@
 /* 猕猴桃管理（11-27 原型，11-30 改成部门 / 项目两个维度）的数据形状，纯数据 */
 
 /**
- * 管理员一共四级（11-30 用户定）：用户 / 管理员 / 高级管理员（管部门或管项目，同一级）/ 超管。
+ * 管理员一共四级（11-30 用户定）：用户 / 管理员 / 超级管理员（管部门或管项目，同一级）/ 平台管理员。
  * 两个维度分别指定，可以兼任；演示开关里切的就是这四级。
  */
 export type KwRole = 'user' | 'group-admin' | 'unit-admin' | 'super-admin';
@@ -14,7 +14,7 @@ export interface KwUnit {
   id: string;
   dim: KwDim;
   name: string;
-  /** 高级管理员（成员 id） */
+  /** 超级管理员（成员 id） */
   adminIds: string[];
 }
 

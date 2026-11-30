@@ -9,7 +9,7 @@ import { createStore, uid, useStore } from './store';
   猕猴桃管理（11-27 原型）的假后端：部门、项目、组、成员、操作日志，存本机。
   11-30 用户定：两个维度。部门：部门 → 子分组（两层，可以自定义建）；项目：只有一层，从 KIVI 项目列表来，
   成员由 KIVI 自动同步、面板里不能加人移人。额度挂在人身上（一人一份），两个维度看到的是同一个数；
-  人最多在 2 个项目，分摊 100% 或各 50%。只要是管理员都能调额度；高级管理员只在 KIVI 管理后台指定。页面只读这里、调这里的动作；所有改动都写操作日志。
+  人最多在 2 个项目，分摊 100% 或各 50%。只要是管理员都能调额度；超级管理员只在 KIVI 管理后台指定。页面只读这里、调这里的动作；所有改动都写操作日志。
   「我」的余额就是右上角那个余额（db.balance）：先扣临时额度、再扣周额度（11-30 用户定），
   「我」的本周已用 = 周上限 + 临时额度 − 余额，给「我」加额度时余额跟着加。
 */
@@ -30,10 +30,10 @@ export const DIM_LABEL: Record<KwDim, string> = { org: '部门', project: '项�
 export const ROLE_LABEL: Record<KwRole, string> = {
   user: '用户',
   'group-admin': '管理员',
-  'unit-admin': '高级管理员',
-  'super-admin': '超级管理员',
+  'unit-admin': '超级管理员',
+  'super-admin': '平台管理员',
 };
-/** 演示身份对应的节点：管理员 = UI 设计组（只管一个组，没有侧栏）；高级管理员 = 设计部 + 短剧（演示兼任两个维度） */
+/** 演示身份对应的节点：管理员 = UI 设计组（只管一个组，没有侧栏）；超级管理员 = 设计部 + 短剧（演示兼任两个维度） */
 const ROLE_NODES: Record<KwRole, string[]> = {
   user: [],
   'group-admin': ['og-ui'],
@@ -69,14 +69,14 @@ export const canManageUnit = (a: KwAccess, unitId: string) => a.all || a.units.i
 
 // ---------- 范围 ----------
 
-/** 管理面板的数据范围：dim 必有；unitId 不传 = 这个维度全部（只有超管）；groupId 传了就只看这一组 */
+/** 管理面板的数据范围：dim 必有；unitId 不传 = 这个维度全部（只有平台管理员）；groupId 传了就只看这一组 */
 export interface KwScope {
   dim: KwDim;
   unitId?: string;
   groupId?: string;
 }
 
-/** 进来时默认看哪：超管看全部，高级管理员看第一块，管理员看第一个组 */
+/** 进来时默认看哪：平台管理员看全部，超级管理员看第一块，管理员看第一个组 */
 export function defaultScope(a: KwAccess, dim: KwDim = a.dims[0] ?? 'org', state = kiwi.get()): KwScope {
   if (a.all) return { dim };
   const unit = state.units.find((u) => u.dim === dim && a.units.includes(u.id));
@@ -312,12 +312,12 @@ export async function deleteGroup(groupId: string) {
 
 /**
  * 成员在某个部门 / 项目里的权限（11-27：在成员的「⋯ → 调整权限」里改，不在分组上任免；11-30：两个维度分别指定）。
- * 管理员能在本组设、取消别的管理员；高级管理员还能设高级管理员。
+ * 管理员能在本组设、取消别的管理员；超级管理员只在 KIVI 管理后台指定，面板里不能设。
  */
 export type KwMemberRole = 'member' | 'group-admin' | 'unit-admin';
 export const MEMBER_ROLE_LABEL: Record<KwDim, Record<KwMemberRole, string>> = {
-  org: { member: '成员', 'group-admin': '管理员', 'unit-admin': '高级管理员' },
-  project: { member: '成员', 'group-admin': '管理员', 'unit-admin': '高级管理员' },
+  org: { member: '成员', 'group-admin': '管理员', 'unit-admin': '超级管理员' },
+  project: { member: '成员', 'group-admin': '管理员', 'unit-admin': '超级管理员' },
 };
 
 export function roleOfMember(m: KwMember, unitId: string, state = kiwi.get(), role: KwRole = demo.get().role): KwMemberRole {
