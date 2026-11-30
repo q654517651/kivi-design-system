@@ -110,7 +110,7 @@ export function recordsOf(member: KwMember, from: number, to: number, now = Date
 
 // ---------- 种子 ----------
 
-/** 架构：部门 → 组（飞书读入的样子）；项目：业务线 → 项目分组（短剧分了，别的没分） */
+/** 部门：部门 → 组（飞书读入的样子）；项目：业务线 → 项目分组（短剧分了，别的没分） */
 const UNITS: Omit<KwUnit, 'adminIds'>[] = [
   { id: 'ou-design', dim: 'org', name: '设计部' },
   { id: 'ou-product', dim: 'org', name: '产品部' },
@@ -214,7 +214,7 @@ export function seedKiwi(): KwState {
     { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
     { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },
     { action: '移除成员', target: '吴子轩', before: 'UI 设计组', after: '', hours: 160 },
-  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '架构 · 设计部 · UI 设计组' }));
+  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '部门 · 设计部 · UI 设计组' }));
 
   return { units, groups, members, logs };
 }

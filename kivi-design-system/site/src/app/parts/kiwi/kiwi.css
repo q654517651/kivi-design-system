@@ -473,7 +473,7 @@
   height: 100%;
 }
 
-/* 侧栏顶上切「架构 / 项目」：铺满侧栏宽 */
+/* 侧栏顶上切「部门 / 项目」：铺满侧栏宽 */
 .app-kw-side__dim {
   width: 100%;
   margin-bottom: var(--spacing-12);

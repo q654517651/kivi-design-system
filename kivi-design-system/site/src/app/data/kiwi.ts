@@ -7,7 +7,7 @@ import { createStore, uid, useStore } from './store';
 
 /*
   猕猴桃管理（11-27 原型）的假后端：部门、项目、组、成员、操作日志，存本机。
-  11-30 用户定：两个维度，架构（部门 → 组）和项目（业务线 → 项目分组，可以不分），都只有两层；
+  11-30 用户定：两个维度，部门（部门 → 组）和项目（业务线 → 项目分组，可以不分），都只有两层；
   额度挂在人身上（一人一份），两个维度看到的是同一个数；人最多在 2 个项目，分摊 100% 或各 50%。
   只要是管理员都能调额度、加人移人、标项目。页面只读这里、调这里的动作；所有改动都写操作日志。
   「我」的余额就是右上角那个余额（db.balance）：先扣临时额度、再扣周额度（11-30 用户定），
@@ -17,13 +17,13 @@ import { createStore, uid, useStore } from './store';
 export * from './kiwi-seed';
 export type * from './kiwi-types';
 
-export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 4, init: seedKiwi });
+export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 5, init: seedKiwi });
 export const useKiwi = <S,>(selector: (s: KwState) => S) => useStore(kiwi, selector);
 
 /** 当前操作人（演示里就是「我」） */
 const OPERATOR = 'KIVI';
 
-export const DIM_LABEL: Record<KwDim, string> = { org: '架构', project: '项目' };
+export const DIM_LABEL: Record<KwDim, string> = { org: '部门', project: '项目' };
 
 // ---------- 身份：我在哪几个节点当负责人 ----------
 
@@ -97,7 +97,7 @@ export function inScope(m: KwMember, s: KwScope) {
   return m.projects.some((p) => p.unitId === s.unitId && (!s.groupId || p.groupId === s.groupId));
 }
 
-/** 分摊比例：架构维度算全额；项目维度 1 个项目 100%、2 个各 50%（11-30 用户定） */
+/** 分摊比例：部门维度算全额；项目维度 1 个项目 100%、2 个各 50%（11-30 用户定） */
 export const shareOf = (m: KwMember, dim: KwDim) => (dim === 'org' ? 1 : m.projects.length ? 1 / m.projects.length : 0);
 
 const unitOf = (id?: string, state = kiwi.get()) => state.units.find((u) => u.id === id);
@@ -116,7 +116,7 @@ export function scopeLabel(s: KwScope, state = kiwi.get()) {
   return placeLabel({ unitId: s.unitId, groupId: s.groupId }, state);
 }
 
-/** 日志里的范围：「架构 · 设计部 · UI 设计组」 */
+/** 日志里的范围：「部门 · 设计部 · UI 设计组」 */
 const scopeText = (dim: KwDim, p?: KwPlace) => `${DIM_LABEL[dim]} · ${placeLabel(p)}`;
 
 // ---------- 统计 ----------
@@ -237,7 +237,7 @@ const dropAdmin = (s: KwState, memberId: string, nodeIds: (string | undefined)[]
   groups: s.groups.map((g) => (nodeIds.includes(g.id) ? { ...g, adminIds: g.adminIds.filter((a) => a !== memberId) } : g)),
 });
 
-/** 架构维度添加成员（飞书通讯录里选的人）：已在 KIVI 管理里的不能重复加 */
+/** 部门维度添加成员（飞书通讯录里选的人）：已在 KIVI 管理里的不能重复加 */
 export async function addMember(person: { id: string; name: string }, org: KwPlace, weeklyLimit: number) {
   return request(() => {
     const dup = kiwi.get().members.find((m) => m.id === person.id || m.name === person.name);
@@ -248,7 +248,7 @@ export async function addMember(person: { id: string; name: string }, org: KwPla
   });
 }
 
-/** 架构维度移出：不在这个部门了（也不在它的项目里），平台账号、历史消耗、日志都留着 */
+/** 部门维度移出：不在这个部门了（也不在它的项目里），平台账号、历史消耗、日志都留着 */
 export async function removeMember(id: string) {
   return request(() => {
     const m = memberOf(id);

@@ -25,8 +25,8 @@ import { attempt } from '../../flows/errors';
 import { FilterSelect } from '../../parts/kiwi/FilterSelect';
 
 /*
-  成员的几个弹窗（11-30 改成架构 / 项目两个维度）：
-  - 添加成员：架构维度从飞书通讯录里搜人（演示是一份假名单），选部门、组、填初始周上限；项目维度从已在 KIVI 里的人里选，选项目、分组，
+  成员的几个弹窗（11-30 改成部门 / 项目两个维度）：
+  - 添加成员：部门维度从飞书通讯录里搜人（演示是一份假名单），选部门、组、填初始周上限；项目维度从已在 KIVI 里的人里选，选项目、分组，
     额度是人身上的不用填。已经在的、已经在 2 个项目的直接标出来不能选；后端也再拦一次。
   - 调整分组 / 批量移到分组：同一个部门 / 项目里换组，之前的消耗按原来的组算。
   - 调整项目：0–2 个，分摊跟着变（1 个 100%，2 个各 50%）。
@@ -36,7 +36,7 @@ import { FilterSelect } from '../../parts/kiwi/FilterSelect';
 const DEFAULT_LIMIT = '3000';
 const NO_GROUP = '';
 
-/** 部门 / 项目和组两个下拉：项目的组可以不选；架构里的人一定在组里，换部门时默认第一个组 */
+/** 部门 / 项目和组两个下拉：项目的组可以不选；部门里的人一定在组里，换部门时默认第一个组 */
 function PlacePicker({ units, value, onChange, fixed, allowNoGroup }: { units: { id: string; name: string }[]; value: KwPlace; onChange: (p: KwPlace) => void; fixed?: boolean; allowNoGroup?: boolean }) {
   const allGroups = useKiwi((s) => s.groups);
   const groups = allGroups.filter((g) => g.unitId === value.unitId);
@@ -91,7 +91,7 @@ export function AddMemberDialog({ open, scope, access, onClose }: { open: boolea
   }, [open]);
 
   const term = q.trim();
-  // 架构：飞书通讯录；项目：已经在 KIVI 管理里的人
+  // 部门：飞书通讯录；项目：已经在 KIVI 管理里的人
   const people =
     dim === 'org'
       ? DIRECTORY.filter((p) => !term || p.name.includes(term) || p.dept.includes(term)).map((p) => {
@@ -195,7 +195,7 @@ export function MoveMemberDialog({ memberIds, scope, groups, onDone, onClose }: 
   const crossUnit = places.some((p) => p?.unitId !== unitId);
   const moving = members.filter((m) => placeIn(m, dim, unitId)?.groupId !== (group || undefined));
   const target = options.find((g) => g.id === group);
-  // 架构里的人一定在组里；项目可以不分组
+  // 部门里的人一定在组里；项目可以不分组
   const canEmpty = dim === 'project';
 
   const submit = async () => {

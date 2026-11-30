@@ -135,7 +135,7 @@ export function MembersTab({
         );
       },
     },
-    // 架构：全部时看部门，部门里看组；项目一列看他在哪几个项目
+    // 部门：全部时看部门，部门里看组；项目一列看他在哪几个项目
     ...(dim === 'org'
       ? [
           ...(scope.unitId ? [] : [{ key: 'unit', title: '部门', width: 112, render: (m: Row) => unitName(m.org.unitId) }]),

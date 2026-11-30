@@ -1,4 +1,4 @@
-/* 猕猴桃管理（11-27 原型，11-30 改成架构 / 项目两个维度）的数据形状，纯数据 */
+/* 猕猴桃管理（11-27 原型，11-30 改成部门 / 项目两个维度）的数据形状，纯数据 */
 
 /**
  * 管理员一共四级（11-30 用户定）：用户 / 组负责人 / 部门或项目负责人（同一级，只是维度不同）/ 超管。
@@ -6,7 +6,7 @@
  */
 export type KwRole = 'user' | 'group-admin' | 'unit-admin' | 'super-admin';
 
-/** 两个维度：架构（部门 → 组，飞书读入 + 手动改）、项目（实际业务线 → 项目分组，可以不分组） */
+/** 两个维度：部门（部门 → 组，飞书读入 + 手动改）、项目（实际业务线 → 项目分组，可以不分组） */
 export type KwDim = 'org' | 'project';
 
 /** 第一层：部门或项目 */
@@ -36,7 +36,7 @@ export interface KwPlace {
 export interface KwMember {
   id: string;
   name: string;
-  /** 架构：一个部门 */
+  /** 部门：一个部门 */
   org: KwPlace;
   /** 项目：0–2 个。1 个 = 分摊 100%，2 个 = 各 50%（11-30 用户定，没有别的值） */
   projects: KwPlace[];
@@ -79,7 +79,7 @@ export interface KwLog {
   target: string;
   before?: string;
   after?: string;
-  /** 在哪个范围里做的：「架构 · 设计部 · UI 设计组」「项目 · 短剧」 */
+  /** 在哪个范围里做的：「部门 · 设计部 · UI 设计组」「项目 · 短剧」 */
   scope?: string;
 }
 
