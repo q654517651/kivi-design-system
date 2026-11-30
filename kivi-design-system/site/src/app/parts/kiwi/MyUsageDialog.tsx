@@ -105,7 +105,7 @@ function MyUsage() {
       width: 104,
       align: "right",
       render: (r) => (
-        <span className="app-kw-muted">{r.model ? usd(-r.amount) : "—"}</span>
+        <span className="app-kw-muted">{usd(Math.abs(r.amount))}</span>
       ),
     },
   ];
