@@ -120,11 +120,6 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
             showUsd={isTemp}
           />
           {value !== '' && !valid && <span className="app-kw-form__error">请填{mode === 'limit' ? '不小于 0 的整数' : '正整数'}</span>}
-          {single && op && !previews[0]?.error && (
-            <span className="app-kw-form__hint">
-              {unitLabel} {previews[0].before.toLocaleString()} → {previews[0].after.toLocaleString()}
-            </span>
-          )}
           {invalid.length > 0 && <span className="app-kw-form__error">{batch ? `${invalid.length} 人${invalid[0].error}（${invalid.map((p) => p.m.name).join('、')}）` : invalid[0].error}</span>}
         </div>
       </div>
