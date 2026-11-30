@@ -209,6 +209,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--spacing-16);
+  margin-top: var(--spacing-8);
   margin-bottom: var(--spacing-16);
 }
 
@@ -234,7 +235,7 @@
 }
 
 .app-kw-mine__records {
-  margin: var(--spacing-24) 0 var(--spacing-16);
+  margin: var(--spacing-32) 0 var(--spacing-16);
 }
 
 /* 筛选条：左边筛选，右边说明 */
