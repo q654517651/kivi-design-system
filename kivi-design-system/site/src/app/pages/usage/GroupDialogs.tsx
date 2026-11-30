@@ -1,63 +1,55 @@
 import { useEffect, useState } from 'react';
 import { Button, Dialog, Input, toast } from '@kivi';
-import { createGroup, renameGroup, useKiwi, type KwGroup, type KwProject } from '../../data/kiwi';
+import { createGroup, renameGroup, useKiwi, type KwGroup } from '../../data/kiwi';
 import { attempt } from '../../flows/errors';
-import { FilterSelect } from '../../parts/kiwi/FilterSelect';
 
 /*
-  分组的几个弹窗（项目管理员以上，从左栏分组的「⋯」和「新建分组」打开）：新建分组、重命名分组。
+  分组的几个弹窗（部门 / 项目负责人以上，从左栏那一段的「+」和组的「⋯」打开）：新建分组、重命名分组。
+  只有两层（11-30 用户定）：部门 → 组、项目 → 分组，组下面不能再分。
 */
 
-export function CreateGroupDialog({ open, projects, defaultProject, onCreated, onClose }: { open: boolean; projects: KwProject[]; defaultProject?: string; onCreated?: (id: string) => void; onClose: () => void }) {
+export function CreateGroupDialog({ unitId, onCreated, onClose }: { unitId?: string; onCreated?: (id: string) => void; onClose: () => void }) {
   const [name, setName] = useState('');
-  const [project, setProject] = useState('');
   const [busy, setBusy] = useState(false);
   const groups = useKiwi((s) => s.groups);
+  const unit = useKiwi((s) => s.units.find((u) => u.id === unitId));
   useEffect(() => {
-    if (!open) return;
-    setName('');
-    setProject(defaultProject ?? projects[0]?.id ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
-  const dup = groups.some((g) => g.projectId === project && g.name === name.trim());
+    if (unitId) setName('');
+  }, [unitId]);
+  const dup = groups.some((g) => g.unitId === unitId && g.name === name.trim());
   const submit = async () => {
+    if (!unitId) return;
     setBusy(true);
-    const id = await attempt(() => createGroup(project, name.trim()));
+    const id = await attempt(() => createGroup(unitId, name.trim()));
     setBusy(false);
     if (id) {
-      toast.success(`已新建「${name.trim()}」，可以在「⋯」里设置组管理员`);
+      toast.success(`已新建「${name.trim()}」，可以在成员的「⋯ → 调整权限」里设组负责人`);
       onCreated?.(id);
       onClose();
     }
   };
   return (
     <Dialog
-      open={open}
+      open={!!unitId}
       onOpenChange={(v) => !v && !busy && onClose()}
       size={400}
-      title="新建分组"
+      title={`在「${unit?.name ?? ''}」新建分组`}
       footer={
         <>
           <Button size={36} variant="secondary" disabled={busy} onClick={onClose}>
             取消
           </Button>
-          <Button size={36} variant="primary" disabled={!name.trim() || !project || dup} loading={busy} onClick={submit}>
+          <Button size={36} variant="primary" disabled={!name.trim() || dup} loading={busy} onClick={submit}>
             新建
           </Button>
         </>
       }
     >
       <div className="app-kw-form">
-        {projects.length > 1 && (
-          <label className="app-kw-form__field">
-            <span>项目</span>
-            <FilterSelect label="项目" value={project} options={projects.map((p) => ({ value: p.id, label: p.name }))} onChange={setProject} />
-          </label>
-        )}
         <label className="app-kw-form__field">
           <span>分组名</span>
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="比如 视觉组" maxLength={20} invalid={dup} />
-          {dup && <span className="app-kw-form__error">这个项目里已经有同名分组</span>}
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={unit?.dim === 'project' ? '比如 内容制作' : '比如 UI 设计组'} maxLength={20} invalid={dup} onKeyDown={(e) => e.key === 'Enter' && name.trim() && !dup && void submit()} />
+          {dup && <span className="app-kw-form__error">已经有同名分组</span>}
         </label>
       </div>
     </Dialog>

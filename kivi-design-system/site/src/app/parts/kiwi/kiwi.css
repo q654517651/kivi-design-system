@@ -473,15 +473,10 @@
   height: 100%;
 }
 
-/* 超管侧栏顶上的项目切换：铺满侧栏宽，和下面的条目左右对齐 */
-.app-kw-side__project {
-  display: flex;
+/* 侧栏顶上切「架构 / 项目」：铺满侧栏宽 */
+.app-kw-side__dim {
+  width: 100%;
   margin-bottom: var(--spacing-12);
-}
-
-.app-kw-side__project > .kv-dropdown.kv-dropdown {
-  flex: 1;
-  min-width: 0;
 }
 
 /* 统计格下面接工具条（成员与额度）：空 16 */
@@ -721,4 +716,22 @@
 /* 趋势图下面接分组对比、成员排行 */
 .app-kw-usage + .app-kw-section {
   margin-top: var(--spacing-32);
+}
+
+/* 表单里一行放两个下拉（部门 / 项目 + 分组），可带一个删除按钮 */
+.app-kw-form__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.app-kw-form__row > .kv-dropdown.kv-dropdown {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.app-kw-form__row > .app-kw-form__row {
+  flex: 1;
+  min-width: 0;
 }

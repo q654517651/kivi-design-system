@@ -1,5 +1,5 @@
 import { MODELS } from '@kivi';
-import type { KwGroup, KwLog, KwMember, KwProject, KwRecord, KwState } from './kiwi-types';
+import type { KwGroup, KwLog, KwMember, KwPlace, KwRecord, KwState, KwUnit } from './kiwi-types';
 
 /*
   猕猴桃管理（11-27 原型）的种子数据和逐笔消耗记录。
@@ -110,30 +110,46 @@ export function recordsOf(member: KwMember, from: number, to: number, now = Date
 
 // ---------- 种子 ----------
 
-const PROJECTS: KwProject[] = [
-  { id: 'p1', name: 'KIVI' },
-  { id: 'p2', name: '海外发行' },
-  { id: 'p3', name: '游戏美术' },
+/** 架构：部门 → 组（飞书读入的样子）；项目：业务线 → 项目分组（短剧分了，别的没分） */
+const UNITS: Omit<KwUnit, 'adminIds'>[] = [
+  { id: 'ou-design', dim: 'org', name: '设计部' },
+  { id: 'ou-product', dim: 'org', name: '产品部' },
+  { id: 'ou-tech', dim: 'org', name: '技术部' },
+  { id: 'ou-art', dim: 'org', name: '美术中心' },
+  { id: 'pu-drama', dim: 'project', name: '短剧' },
+  { id: 'pu-kivi', dim: 'project', name: 'KIVI 平台' },
+  { id: 'pu-global', dim: 'project', name: '海外发行' },
+  { id: 'pu-game', dim: 'project', name: '游戏美术' },
 ];
 
-const GROUPS: Omit<KwGroup, 'adminIds'>[] = [
-  { id: 'g1', projectId: 'p1', name: '设计组' },
-  { id: 'g2', projectId: 'p1', name: '产品组' },
-  { id: 'g3', projectId: 'p1', name: '研发组' },
-  { id: 'g4', projectId: 'p2', name: '投放组' },
-  { id: 'g5', projectId: 'p2', name: '本地化组' },
-  { id: 'g6', projectId: 'p3', name: '原画组' },
-  { id: 'g7', projectId: 'p3', name: '3D 组' },
+/** 每组几个人（项目分组不在这里，人是按项目分进去的） */
+const GROUPS: (Omit<KwGroup, 'adminIds'> & { size?: number })[] = [
+  { id: 'og-ui', unitId: 'ou-design', name: 'UI 设计组', size: 10 },
+  { id: 'og-gift', unitId: 'ou-design', name: '礼物设计组', size: 7 },
+  { id: 'og-brand', unitId: 'ou-design', name: '品牌设计组', size: 6 },
+  { id: 'og-pm', unitId: 'ou-product', name: '产品组', size: 7 },
+  { id: 'og-ops', unitId: 'ou-product', name: '运营组', size: 5 },
+  { id: 'og-fe', unitId: 'ou-tech', name: '前端组', size: 8 },
+  { id: 'og-be', unitId: 'ou-tech', name: '后端组', size: 6 },
+  { id: 'og-concept', unitId: 'ou-art', name: '原画组', size: 9 },
+  { id: 'og-3d', unitId: 'ou-art', name: '3D 组', size: 6 },
+  { id: 'pg-make', unitId: 'pu-drama', name: '内容制作' },
+  { id: 'pg-publish', unitId: 'pu-drama', name: '内容发行' },
 ];
+
+/** 各部门常去的项目（随机分人用） */
+const LIKELY: Record<string, string[]> = {
+  'ou-design': ['pu-drama', 'pu-kivi', 'pu-global'],
+  'ou-product': ['pu-kivi', 'pu-drama'],
+  'ou-tech': ['pu-kivi'],
+  'ou-art': ['pu-game', 'pu-drama'],
+};
 
 const SURNAMES = '王李张刘陈杨黄赵吴周徐孙马朱胡郭何林罗高郑梁谢宋唐许韩冯邓曹彭曾萧田董潘袁蔡蒋余于杜叶程魏苏吕丁任卢姚沈钟姜崔谭陆范汪廖石金韦贾夏付方邹熊白孟秦邱侯江尹薛闫段雷龙黎史陶贺毛郝顾龚邵万覃武钱戴严欧莫孔向常汤康易乔赖文';
 const GIVEN = ['子涵', '欣怡', '梓轩', '雨桐', '浩然', '一诺', '思远', '若溪', '嘉豪', '语嫣', '俊杰', '诗琪', '宇航', '梦瑶', '晨阳', '可馨', '明哲', '佳怡', '泽宇', '雪婷', '天佑', '安然', '博文', '静怡', '昊天', '晓彤', '文轩', '沐晴', '子墨', '书瑶'];
 
-/** 每组几个人 */
-const GROUP_SIZE: Record<string, number> = { g1: 12, g2: 7, g3: 14, g4: 9, g5: 5, g6: 11, g7: 8 };
-
 export function seedKiwi(): KwState {
-  const r = rng('kivi-kiwi-seed');
+  const r = rng('kivi-kiwi-seed-v3');
   const used = new Set<string>(['KIVI']);
   const name = () => {
     for (;;) {
@@ -144,18 +160,35 @@ export function seedKiwi(): KwState {
       }
     }
   };
+  /** 项目里的位置：短剧要分到制作或发行 */
+  const place = (unitId: string): KwPlace => (unitId === 'pu-drama' ? { unitId, groupId: r() < 0.6 ? 'pg-make' : 'pg-publish' } : { unitId });
   const members: KwMember[] = [];
-  // 「我」在 KIVI · 设计组，也是设计组的管理员
-  members.push({ id: ME, name: 'KIVI', projectId: 'p1', groupId: 'g1', weeklyLimit: 3000, tempLeft: 500, activity: 0.5, adoption: 0.42, download: 0.31, joinedAt: Date.now() - 90 * DAY });
+  // 「我」：设计部 · UI 设计组；在短剧（内容制作）和 KIVI 平台两个项目，各分摊 50%
+  members.push({
+    id: ME,
+    name: 'KIVI',
+    org: { unitId: 'ou-design', groupId: 'og-ui' },
+    projects: [{ unitId: 'pu-drama', groupId: 'pg-make' }, { unitId: 'pu-kivi' }],
+    weeklyLimit: 3000,
+    tempLeft: 500,
+    activity: 0.5,
+    adoption: 0.42,
+    download: 0.31,
+    joinedAt: Date.now() - 90 * DAY,
+  });
   for (const g of GROUPS) {
-    for (let i = members.filter((m) => m.groupId === g.id).length; i < GROUP_SIZE[g.id]; i++) {
-      const limit = pick(r, [1000, 2000, 3000, 3000, 3000, 5000]);
+    if (!g.size) continue;
+    for (let i = members.filter((m) => m.org.groupId === g.id).length; i < g.size; i++) {
+      const roll = r();
+      const likely = [...LIKELY[g.unitId]].sort(() => r() - 0.5);
+      // 大约 15% 不在项目里、60% 一个、25% 两个
+      const projects = roll < 0.15 ? [] : roll < 0.75 || likely.length < 2 ? [place(likely[0])] : [place(likely[0]), place(likely[1])];
       members.push({
         id: `m${members.length}`,
         name: name(),
-        projectId: g.projectId,
-        groupId: g.id,
-        weeklyLimit: limit,
+        org: { unitId: g.unitId, groupId: g.id },
+        projects,
+        weeklyLimit: pick(r, [1000, 2000, 3000, 3000, 3000, 5000]),
         tempLeft: r() < 0.3 ? pick(r, [0, 800, 1500, 3000, 5000]) : 0,
         activity: r() < 0.12 ? 0 : 0.2 + r() * 0.95,
         adoption: 0.15 + r() * 0.6,
@@ -164,22 +197,24 @@ export function seedKiwi(): KwState {
       });
     }
   }
-  const groups: KwGroup[] = GROUPS.map((g) => {
-    const inGroup = members.filter((m) => m.groupId === g.id);
-    return { ...g, adminIds: g.id === 'g1' ? [ME] : [inGroup[0].id] };
-  });
+  // 负责人：每个部门、每个组、每个项目、每个项目分组各一个（「我」当哪个由演示开关的身份决定，不写在这里）
+  const inUnit = (u: Omit<KwUnit, 'adminIds'>) => members.filter((m) => m.id !== ME && (u.dim === 'org' ? m.org.unitId === u.id : m.projects.some((p) => p.unitId === u.id)));
+  const inGroup = (g: Omit<KwGroup, 'adminIds'>) => members.filter((m) => m.id !== ME && (m.org.groupId === g.id || m.projects.some((p) => p.groupId === g.id)));
+  const units: KwUnit[] = UNITS.map((u) => ({ ...u, adminIds: inUnit(u).slice(-1).map((m) => m.id) }));
+  const groups: KwGroup[] = GROUPS.map(({ size: _size, ...g }) => ({ ...g, adminIds: inGroup(g).slice(0, 1).map((m) => m.id) }));
 
   const now = Date.now();
   const byName = (i: number) => members[i];
   const logs: KwLog[] = [
-    { action: '增加临时额度', target: byName(8).name, before: '0', after: '10000', hours: 50, operator: 'KIVI' },
-    { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72, operator: 'KIVI' },
-    { action: '添加成员', target: byName(9).name, before: '', after: '设计组 · 周上限 2000', hours: 120, operator: 'KIVI' },
-    { action: '导出', target: '设计组成员列表', before: '', after: '本周 · 12 人', hours: 130, operator: 'KIVI' },
-    { action: '移除成员', target: '吴子轩', before: '设计组', after: '', hours: 160, operator: 'KIVI' },
-  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: l.operator, action: l.action, target: l.target, before: l.before, after: l.after, scope: 'KIVI · 设计组' }));
+    { action: '增加临时额度', target: byName(8).name, before: '0', after: '10000', hours: 50 },
+    { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72 },
+    { action: '调整项目', target: byName(3).name, before: '短剧', after: '短剧、KIVI 平台', hours: 96 },
+    { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
+    { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },
+    { action: '移除成员', target: '吴子轩', before: 'UI 设计组', after: '', hours: 160 },
+  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '架构 · 设计部 · UI 设计组' }));
 
-  return { projects: PROJECTS, groups, members, logs };
+  return { units, groups, members, logs };
 }
 
 /** 飞书通讯录（添加用户时搜的人，演示用） */

@@ -8,7 +8,7 @@ import { createStore, useStore } from './store';
   - offline：所有请求报网络错误
   - slow：所有请求慢 1.5–3 秒（看加载态）
   - fast：生成 3 秒出结果（平时按任务类型估时：图片 20 秒、视频 60 秒、音频 15 秒）
-  - role：猕猴桃管理（11-27 原型）的当前角色，切了账号菜单和用量管理的范围跟着变
+  - role：猕猴桃管理（11-27 原型）里「我」的身份：用户 / 组负责人 / 部门或项目负责人 / 超管四级（11-30），切了账号菜单和用量管理的范围跟着变
   - kiwiPartialFail：猕猴桃管理的批量额度操作，第一次提交部分成员失败（看逐人结果和重试）
 */
 
@@ -24,8 +24,8 @@ export interface DemoSwitches {
 
 export const demo = createStore<DemoSwitches>({
   key: 'kivi-app-demo',
-  version: 2,
-  init: () => ({ failNext: false, lowBalance: false, offline: false, slow: false, fast: true, role: 'admin', kiwiPartialFail: false }),
+  version: 4,
+  init: () => ({ failNext: false, lowBalance: false, offline: false, slow: false, fast: true, role: 'group-admin', kiwiPartialFail: false }),
 });
 
 export const useDemo = () => useStore(demo, (s) => s);

@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Avatar, Button, EmptyState, Notifier, placeholderImageSrc, ScrollArea, TabItem, Tabs, Toaster, toast } from '@kivi';
 import { useBalance } from '../../data/db';
 import { useDemo } from '../../data/demo';
-import { deleteGroup, inScope, isManager, money, ROLE_LABEL, scopeOf, statsOf, useKiwi, type KwGroup, type KwScope } from '../../data/kiwi';
+import { accessOf, adminsOf, defaultScope, deleteGroup, DIM_LABEL, inScope, isManager, money, ROLE_LABEL, scopeLabel, shareOf, statsOf, useKiwi, type KwDim, type KwGroup, type KwScope } from '../../data/kiwi';
 import { confirm, FlowHost } from '../../flows/dialogs';
 import { attempt } from '../../flows/errors';
 import { DemoPanel } from '../../parts/DemoPanel';
@@ -10,7 +10,7 @@ import { Stats, useLoad } from '../../parts/kiwi/ui';
 import { CreateGroupDialog, RenameGroupDialog } from './GroupDialogs';
 import { GroupSide } from './GroupSide';
 import { MemberDetail } from './MemberDetail';
-import { AddMemberDialog, MoveMemberDialog, RoleDialog } from './MemberDialogs';
+import { AddMemberDialog, MoveMemberDialog, ProjectsDialog, RoleDialog } from './MemberDialogs';
 import { MembersTab, type ListState } from './MembersTab';
 import { QuotaDialog, type QuotaMode } from './QuotaDialog';
 import { LogsTab } from './RecordsTabs';
@@ -19,9 +19,10 @@ import { periodRange } from '../../parts/kiwi/records';
 
 /*
   用量管理后台（11-27 原型）：账号菜单「用量管理」在新标签页打开（#/app/admin），单独一套页面，不套主站侧栏（11-27 用户定）。
-  - 左边侧栏和主站侧栏同一套（GroupSide）：Logo（回 KIVI）、全部分组、「分组」一段（新建、组的「⋯」）；选哪个组右边就看哪个组
-  - 右边：范围名、概览，选项卡 成员与额度 / 用量统计 / 操作日志（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定）；右上角色和头像；点成员进详情，侧栏不动
-  范围：管理员 = 本组（没有侧栏）；项目管理员 = 本项目；超管 = 侧栏顶上切项目（全平台 / 某个项目），切到项目后和项目管理员一样。
+  - 左边侧栏和主站侧栏同一套（GroupSide）：Logo（回 KIVI）、「架构 / 项目」切换、每个部门 / 项目一段；选哪个右边就看哪个
+  - 右边：范围名、负责人，选项卡 成员与额度 / 用量统计 / 操作日志（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定）；右上身份和头像；点成员进详情，侧栏不动
+  范围（11-30 用户定）：两个维度分别指定负责人，可以兼任；只管一个组的没有侧栏；超管两个维度都看全部。
+  项目维度的消耗、花费按分摊算（1 个项目 100%，2 个各 50%）；额度是人身上的，两个维度看到的一样。
 */
 
 type Tab = 'members' | 'stats' | 'logs';
@@ -43,13 +44,9 @@ function Admin() {
   const { role } = useDemo();
   const balance = useBalance();
   const state = useKiwi((s) => s);
-  // 超管切的项目（侧栏顶上的下拉），'' = 全平台
-  const [project, setProject] = useState('');
-  const base = scopeOf(role, project || undefined);
-  // 侧栏选的组，'' = 全部分组（全平台时就是全平台）。管理员固定本组
-  const [group, setGroup] = useState('');
-  const pickedGroup = base.projectId ? state.groups.find((g) => g.id === group && g.projectId === base.projectId) : undefined;
-  const scope: KwScope = base.groupId ? base : pickedGroup ? { projectId: pickedGroup.projectId, groupId: pickedGroup.id } : base;
+  const access = useMemo(() => accessOf(role, state), [role, state.units, state.groups]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [scope, setScope] = useState<KwScope>(() => defaultScope(access));
+  const dim = scope.dim;
 
   const [tab, setTab] = useState<Tab>('members');
   const [list, setListState] = useState<ListState>({ q: '', page: 1, selected: [] });
@@ -64,43 +61,52 @@ function Admin() {
   const [adding, setAdding] = useState(false);
   const [moving, setMoving] = useState<string[]>([]);
   const [creating, setCreating] = useState<string>();
-  const [roleOf, setRoleOf] = useState<string>();
+  const [roleOf, setRoleOf] = useState<{ memberId: string; unitId: string }>();
+  const [projectsOf, setProjectsOf] = useState<string>();
   const [renaming, setRenaming] = useState<KwGroup>();
-  const load = useLoad([role, scope.projectId, scope.groupId, tab, range[0], range[1]]);
+  const load = useLoad([role, scope.dim, scope.unitId, scope.groupId, tab, range[0], range[1]]);
 
   // 换范围：回到列表第一页、清掉勾选、退出详情
-  const choose = (groupId: string) => {
-    setGroup(groupId);
+  const choose = (next: KwScope) => {
+    setScope(next);
     setDetail(undefined);
     setList({ page: 1, selected: [] });
   };
+  // 切身份（演示开关）：回到这个身份默认的范围
+  useEffect(() => choose(defaultScope(access)), [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 看着的组被删了：回到上一层
+  useEffect(() => {
+    if (scope.groupId && !state.groups.some((g) => g.id === scope.groupId)) choose({ dim, unitId: scope.unitId });
+  }, [state.groups]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 左栏的范围（不受选中的组影响）
-  const sideGroups = useMemo(() => state.groups.filter((g) => !base.projectId || g.projectId === base.projectId), [state.groups, base.projectId]);
-  const members = useMemo(() => state.members.filter((m) => inScope(m, scope)), [state.members, scope.projectId, scope.groupId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = useMemo(() => state.groups.filter((g) => (!scope.projectId || g.projectId === scope.projectId) && (!scope.groupId || g.id === scope.groupId)), [state.groups, scope.projectId, scope.groupId]);
-  // 移到分组、添加成员能选的组：同项目里的全部组
-  const projectGroups = useMemo(() => state.groups.filter((g) => !scope.projectId || g.projectId === scope.projectId), [state.groups, scope.projectId]);
+  // 只管一个组的人没有侧栏
+  const hasSide = access.all || access.units.length > 0 || access.groups.length > 1 || access.dims.length > 1;
+  const unit = state.units.find((u) => u.id === scope.unitId);
+  const group = state.groups.find((g) => g.id === scope.groupId);
+  const members = useMemo(() => state.members.filter((m) => inScope(m, scope)), [state.members, scope]);
+  // 这个部门 / 项目里的组（调分组、添加成员能选的）
+  const unitGroups = useMemo(() => state.groups.filter((g) => g.unitId === scope.unitId), [state.groups, scope.unitId]);
   const logs = useMemo(() => {
-    if (!scope.projectId) return state.logs;
-    const names = new Set([...groups.map((g) => g.name), ...(scope.groupId ? [] : state.projects.filter((p) => p.id === scope.projectId).map((p) => p.name))]);
-    return state.logs.filter((l) => (l.scope && [...names].some((n) => l.scope!.includes(n))) || members.some((m) => m.name === l.target));
-  }, [state.logs, state.projects, groups, members, scope.projectId, scope.groupId]);
+    if (!scope.unitId) return state.logs;
+    const prefix = `${DIM_LABEL[dim]} · ${scopeLabel(scope, state)}`;
+    return state.logs.filter((l) => l.scope?.startsWith(prefix) || members.some((m) => m.name === l.target));
+  }, [state, scope, dim, members]);
 
+  // 本周概览：项目维度按分摊算消耗和花费，额度是人身上的不分摊
   const overview = useMemo(() => {
-    const stats = members.map((m) => statsOf(m, balance));
+    const stats = members.map((m) => ({ s: statsOf(m, balance), w: shareOf(m, dim) }));
     return {
-      used: stats.reduce((s, x) => s + x.weekUsed, 0),
-      cost: stats.reduce((s, x) => s + x.cost, 0),
-      limit: members.reduce((s, m) => s + m.weeklyLimit, 0),
-      temp: stats.reduce((s, x) => s + x.tempLeft, 0),
+      used: Math.round(stats.reduce((sum, x) => sum + x.s.weekUsed * x.w, 0)),
+      cost: stats.reduce((sum, x) => sum + x.s.cost * x.w, 0),
+      limit: members.reduce((sum, m) => sum + m.weeklyLimit, 0),
+      temp: stats.reduce((sum, x) => sum + x.s.tempLeft, 0),
     };
-  }, [members, balance]);
+  }, [members, balance, dim]);
 
-  const project0 = state.projects.find((p) => p.id === scope.projectId);
-  const group0 = state.groups.find((g) => g.id === scope.groupId);
-  const title = group0 ? group0.name : project0 ? `${project0.name} · 全部分组` : '全平台';
-  const canGroups = role === 'project-admin' || role === 'super-admin';
+  const title = scopeLabel(scope, state);
+  const leadNode = group ?? unit;
+  const leadTitle = group ? '组负责人' : dim === 'org' ? '部门负责人' : '项目负责人';
+  const leads = leadNode ? adminsOf(leadNode, role).map((id) => state.members.find((m) => m.id === id)?.name).filter(Boolean) : [];
 
   const removeGroup = (g: KwGroup) =>
     confirm({
@@ -110,7 +116,6 @@ function Admin() {
       onConfirm: async () => {
         const ok = await attempt(() => deleteGroup(g.id).then(() => true));
         if (!ok) throw new Error('delete failed');
-        if (group === g.id) choose('');
         toast.success(`已删除「${g.name}」`);
       },
     });
@@ -120,7 +125,7 @@ function Admin() {
   const account = (
     <span className="app-kw-admin__account">
       <span className="app-kw-muted">{ROLE_LABEL[role]}</span>
-      {!canGroups && (
+      {!hasSide && (
         <Button size={32} variant="ghost-muted" leftIcon="LeftArrowSmall" onClick={goHome}>
           返回 KIVI
         </Button>
@@ -137,7 +142,7 @@ function Admin() {
             type="empty"
             size={160}
             title="没有权限"
-            description="用量管理只给管理员、项目管理员和超级管理员。你可以在账号菜单里看「我的用量」。"
+            description="用量管理只给部门、组、项目的负责人和超级管理员。你可以在账号菜单里看「我的用量」。"
             action={
               <Button size={32} variant="secondary" onClick={goHome}>
                 返回 KIVI
@@ -146,18 +151,15 @@ function Admin() {
           />
         </div>
       ) : (
-        <div className="app-kw-admin__main" data-side={canGroups ? '' : undefined}>
-          {canGroups && (
+        <div className="app-kw-admin__main" data-side={hasSide ? '' : undefined}>
+          {hasSide && (
             <GroupSide
-              project={state.projects.find((p) => p.id === base.projectId)}
-              canPickProject={role === 'super-admin'}
-              onPickProject={(id) => {
-                setProject(id);
-                choose('');
-              }}
-              projects={state.projects}
-              groups={sideGroups}
-              selected={pickedGroup?.id ?? ''}
+              access={access}
+              dim={dim}
+              onDimChange={(d: KwDim) => choose(defaultScope(access, d))}
+              units={state.units}
+              groups={state.groups}
+              scope={scope}
               onSelect={choose}
               onHome={goHome}
               onCreate={setCreating}
@@ -181,7 +183,11 @@ function Admin() {
                 <>
                   <div className="app-kw-page__head">
                     <h1>{title}</h1>
-                    {group0 && <span className="app-kw-page__scope">管理员：{group0.adminIds.map((id) => state.members.find((m) => m.id === id)?.name).filter(Boolean).join('、') || '未设置'}</span>}
+                    {leadNode && (
+                    <span className="app-kw-page__scope">
+                      {leadTitle}：{leads.join('、') || '未设置'}
+                    </span>
+                  )}
                     {account}
                   </div>
                   <Tabs className="app-kw-page__tabs" value={tab} onChange={(v) => setTab(v as Tab)}>
@@ -194,8 +200,8 @@ function Admin() {
                       <Stats
                         items={[
                           { label: '人数', value: members.length },
-                          { label: '本周总消耗', value: overview.used.toLocaleString() },
-                          { label: '本周预估花费', value: money(overview.cost) },
+                          { label: dim === 'project' ? '本周分摊消耗' : '本周总消耗', value: overview.used.toLocaleString() },
+                          { label: dim === 'project' ? '本周分摊花费' : '本周预估花费', value: money(overview.cost) },
                           { label: '周额度合计', value: overview.limit.toLocaleString() },
                           { label: '临时额度剩余', value: overview.temp.toLocaleString() },
                         ]}
@@ -203,17 +209,17 @@ function Admin() {
                     <MembersTab
                       scope={scope}
                       members={members}
-                      groups={projectGroups}
+                      access={access}
                       list={list}
                       setList={setList}
                       status={load.status}
                       onRetry={load.retry}
-                      canMove={canGroups}
                       onOpen={setDetail}
                       onQuota={(mode, ids) => setQuota({ mode, ids })}
                       onAdd={() => setAdding(true)}
                       onMove={setMoving}
-                      onRole={setRoleOf}
+                      onRole={(memberId, unitId) => setRoleOf({ memberId, unitId })}
+                      onProjects={setProjectsOf}
                     />
                     </>
                   )}
@@ -221,18 +227,12 @@ function Admin() {
                     <StatsTab
                       scope={scope}
                       members={members}
-                      groups={groups}
-                      projects={state.projects}
                       period={period}
                       onPeriodChange={setPeriod}
                       range={range}
                       status={load.status}
                       onRetry={load.retry}
-                      onPickGroup={(id) => (canGroups ? choose(id) : undefined)}
-                      onPickProject={(id) => {
-                        setProject(id);
-                        choose('');
-                      }}
+                      onPick={(next) => (access.all || (next.unitId && access.units.includes(next.unitId)) ? choose(next) : undefined)}
                       onOpenMember={(id) => {
                         setDetailPeriod(range);
                         setDetail(id);
@@ -247,11 +247,12 @@ function Admin() {
         </div>
       )}
 
-      <QuotaDialog mode={quota?.mode ?? null} memberIds={quota?.ids ?? []} onClose={() => setQuota(null)} />
-      <AddMemberDialog open={adding} groups={scope.groupId ? groups : projectGroups} fixedGroup={scope.groupId} onClose={() => setAdding(false)} />
-      <MoveMemberDialog memberIds={moving} groups={projectGroups.length ? projectGroups : state.groups} onDone={() => setList({ selected: [] })} onClose={() => setMoving([])} />
-      <CreateGroupDialog open={!!creating} projects={state.projects.filter((p) => p.id === creating)} defaultProject={creating} onCreated={choose} onClose={() => setCreating(undefined)} />
-      <RoleDialog memberId={roleOf} onClose={() => setRoleOf(undefined)} />
+      <QuotaDialog mode={quota?.mode ?? null} memberIds={quota?.ids ?? []} scope={scope} onClose={() => setQuota(null)} />
+      <AddMemberDialog open={adding} scope={scope} access={access} onClose={() => setAdding(false)} />
+      <MoveMemberDialog memberIds={moving} scope={scope} groups={unitGroups} onDone={() => setList({ selected: [] })} onClose={() => setMoving([])} />
+      <ProjectsDialog memberId={projectsOf} onClose={() => setProjectsOf(undefined)} />
+      <CreateGroupDialog unitId={creating} onCreated={(id) => creating && choose({ dim, unitId: creating, groupId: id })} onClose={() => setCreating(undefined)} />
+      <RoleDialog memberId={roleOf?.memberId} unitId={roleOf?.unitId} access={access} onClose={() => setRoleOf(undefined)} />
       <RenameGroupDialog group={renaming} onClose={() => setRenaming(undefined)} />
     </>
   );

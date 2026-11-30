@@ -1,29 +1,48 @@
-/* 猕猴桃管理（11-27 原型）的数据形状，纯数据 */
+/* 猕猴桃管理（11-27 原型，11-30 改成架构 / 项目两个维度）的数据形状，纯数据 */
 
-/** 四种角色：包含关系，越往后范围越大（演示开关里切） */
-export type KwRole = 'user' | 'admin' | 'project-admin' | 'super-admin';
+/**
+ * 管理员一共四级（11-30 用户定）：用户 / 组负责人 / 部门或项目负责人（同一级，只是维度不同）/ 超管。
+ * 两个维度分别指定，可以兼任；演示开关里切的就是这四级。
+ */
+export type KwRole = 'user' | 'group-admin' | 'unit-admin' | 'super-admin';
 
-export interface KwProject {
+/** 两个维度：架构（部门 → 组，飞书读入 + 手动改）、项目（实际业务线 → 项目分组，可以不分组） */
+export type KwDim = 'org' | 'project';
+
+/** 第一层：部门或项目 */
+export interface KwUnit {
   id: string;
+  dim: KwDim;
   name: string;
+  /** 部门负责人 / 项目负责人（成员 id） */
+  adminIds: string[];
 }
 
+/** 第二层：部门里的组 / 项目里的分组。只有两层，不能再往下分 */
 export interface KwGroup {
   id: string;
-  projectId: string;
+  unitId: string;
   name: string;
-  /** 组管理员（成员 id） */
+  /** 组负责人（成员 id） */
   adminIds: string[];
+}
+
+/** 人在某个部门或项目里的位置：组可以不填（直接挂在部门、项目下） */
+export interface KwPlace {
+  unitId: string;
+  groupId?: string;
 }
 
 export interface KwMember {
   id: string;
   name: string;
-  projectId: string;
-  groupId: string;
-  /** 周上限：每周一 00:00 发放、重置 */
+  /** 架构：一个部门 */
+  org: KwPlace;
+  /** 项目：0–2 个。1 个 = 分摊 100%，2 个 = 各 50%（11-30 用户定，没有别的值） */
+  projects: KwPlace[];
+  /** 周上限：挂在人身上，每周一 00:00 发放、重置 */
   weeklyLimit: number;
-  /** 临时额度剩余：申请或管理员加的，不随周清零，先扣周额度再扣它 */
+  /** 临时额度剩余：管理员加的，不随周清零，先扣周额度再扣它 */
   tempLeft: number;
   /** 活跃度：生成消耗记录用（0 = 本周没用过） */
   activity: number;
@@ -39,7 +58,7 @@ export interface KwRecord {
   at: number;
   /** 变更原因：图片生成 / 视频生成 / 音频生成 / 周额度发放 / 周额度过期 / 临时额度添加 …… */
   reason: string;
-  /** 模型 id，发放、过期这类没有 */
+  /** 模型 id，发放、过期、AI 工具这类没有 */
   model?: string;
   /** 正数加、负数扣 */
   amount: number;
@@ -51,16 +70,16 @@ export interface KwLog {
   at: number;
   operator: string;
   action: string;
-  /** 操作对象：成员名、分组名、申请单号、导出范围 */
+  /** 操作对象：成员名、组名、导出范围 */
   target: string;
   before?: string;
   after?: string;
-  /** 在哪个范围里做的：项目 · 分组 */
+  /** 在哪个范围里做的：「架构 · 设计部 · UI 设计组」「项目 · 短剧」 */
   scope?: string;
 }
 
 export interface KwState {
-  projects: KwProject[];
+  units: KwUnit[];
   groups: KwGroup[];
   members: KwMember[];
   logs: KwLog[];

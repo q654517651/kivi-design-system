@@ -53,7 +53,7 @@ const ROWS: { key: BoolSwitch; label: string }[] = [
 ];
 
 /* 猕猴桃管理（11-27 原型）：当前角色。切了账号菜单、用量管理的范围和能做的操作跟着变 */
-const ROLES: KwRole[] = ['user', 'admin', 'project-admin', 'super-admin'];
+const ROLES: KwRole[] = ['user', 'group-admin', 'unit-admin', 'super-admin'];
 
 export function DemoPanel() {
   const d = useDemo();

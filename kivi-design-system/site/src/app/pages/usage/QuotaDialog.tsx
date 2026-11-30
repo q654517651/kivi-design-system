@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button, Dialog, Icon, TabItem, Tabs, toast } from '@kivi';
 import { AmountPicker } from '../../parts/kiwi/AmountPicker';
-import { applyQuota, kiwi, previewQuota, statsOf, useKiwi, type QuotaOp, type QuotaResult } from '../../data/kiwi';
+import { applyQuota, kiwi, previewQuota, statsOf, useKiwi, type KwScope, type QuotaOp, type QuotaResult } from '../../data/kiwi';
 import { handleError } from '../../flows/errors';
 
 /*
@@ -21,7 +21,7 @@ const TITLE: Record<QuotaMode, [string, string]> = {
   temp: ['调整临时额度', '批量调整临时额度'],
 };
 
-export function QuotaDialog({ mode, memberIds, onClose }: { mode: QuotaMode | null; memberIds: string[]; onClose: () => void }) {
+export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMode | null; memberIds: string[]; /** 从哪个范围调的，记日志用 */ scope?: KwScope; onClose: () => void }) {
   const members = useKiwi((s) => s.members);
   const [step, setStep] = useState<'form' | 'confirm' | 'result'>('form');
   const [value, setValue] = useState('');
@@ -60,7 +60,7 @@ export function QuotaDialog({ mode, memberIds, onClose }: { mode: QuotaMode | nu
     if (!op) return;
     setBusy(true);
     try {
-      const res = await applyQuota(ids, op, { retry });
+      const res = await applyQuota(ids, op, { retry, scope });
       const merged = retry ? results.map((r) => res.find((x) => x.id === r.id) ?? r) : res;
       setResults(merged);
       if (!batch && merged.every((r) => r.ok)) {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Avatar, Button, DateRangeFilter, Icon, TabItem, Tabs, toast, type DateRange } from '@kivi';
 import { useBalance, useDB } from '../../data/db';
-import { KIWI_USD, logExport, modelInfo, money, pct, statsOf, usd, useKiwi, type KwRecord } from '../../data/kiwi';
+import { KIWI_USD, logExport, modelInfo, money, pct, placeLabel, statsOf, usd, useKiwi, type KwRecord } from '../../data/kiwi';
 import { FilterSelect } from '../../parts/kiwi/FilterSelect';
 import { UsageChart } from '../../parts/kiwi/charts';
 import { ledgerOf, modelShare, rangeFrom } from '../../parts/kiwi/records';
@@ -32,8 +32,7 @@ export function MemberDetail({
 }) {
   const balance = useBalance();
   const m = useKiwi((s) => s.members.find((x) => x.id === memberId));
-  const group = useKiwi((s) => s.groups.find((g) => g.id === m?.groupId));
-  const project = useKiwi((s) => s.projects.find((p) => p.id === m?.projectId));
+  const state = useKiwi((s) => s);
   const logs = useKiwi((s) => s.logs);
   const tasks = useDB((s) => s.tasks);
   const [range, setRange] = useState<Range>(period ? 'custom' : '7');
@@ -62,6 +61,8 @@ export function MemberDetail({
     );
   }
   const s = statsOf(m, balance);
+  // 在哪：部门 · 组；项目和分摊（1 个 100%，2 个各 50%）
+  const where = [placeLabel(m.org, state), ...m.projects.map((p) => `${placeLabel(p, state)} ${Math.round(100 / m.projects.length)}%`)].join('｜');
 
   const exportDetail = () => {
     downloadCsv(
@@ -69,7 +70,7 @@ export function MemberDetail({
       ['时间', '模型', '消耗猕猴桃', '预估花费(美元)'],
       spend.map((r) => [fmtTime(r.at), modelInfo(r.model!).label, -r.amount, (-r.amount * KIWI_USD).toFixed(2)]),
       [
-        `成员：${m.name}（${project?.name} · ${group?.name}）`,
+        `成员：${m.name}（${where}）`,
         `统计周期：${fmtTime(from, false)} ~ ${fmtTime(Math.min(to, Date.now()) - 1, false)}`,
         `数据更新时间：${fmtTime(Date.now())}`,
         '折算汇率：1 猕猴桃 = 0.035 美元',
@@ -108,9 +109,7 @@ export function MemberDetail({
         </Button>
         <Avatar name={m.name} size={32} type="text" />
         <h1>{m.name}</h1>
-        <span className="app-kw-page__scope">
-          {project?.name} · {group?.name}
-        </span>
+        <span className="app-kw-page__scope">{where}</span>
         <div className="app-kw-toolbar__end">
           <Button size={32} variant="secondary" onClick={() => onQuota('limit', [m.id])}>
             调整周上限
