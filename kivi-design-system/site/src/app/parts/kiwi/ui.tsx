@@ -177,11 +177,10 @@ export function useFitRows(ref: RefObject<HTMLElement>, { rowHeight = 52, reserv
 
 export function Pager({ total, page, pageSize, onChange }: { total: number; page: number; pageSize: number; onChange: (page: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (total <= pageSize) return total ? <div className="app-kw-pager">共 {total} 条</div> : null;
+  if (total <= pageSize) return null;
   const nums = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
   return (
     <div className="app-kw-pager">
-      <span>共 {total} 条</span>
       <IconButton icon="LeftArrowSmall" label="上一页" variant="ghost-muted" size={28} disabled={page <= 1} onClick={() => onChange(page - 1)} />
       {nums.map((n, i) => (
         <span key={n} className="app-kw-pager__nums">
