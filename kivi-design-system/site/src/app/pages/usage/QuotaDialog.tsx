@@ -8,7 +8,7 @@ import { handleError } from '../../flows/errors';
   调额度（11-27 原型），单人和批量共用一个弹窗，三步：填写 → 二次确认 → 结果。
   - limit：调整周上限（填调整后的值）。单人、批量都有
   - add：批量增加额度，选周额度（在周上限上加）还是临时额度（单独入账）
-  - temp：单人增加 / 减少临时额度
+  - temp：增加临时额度（11-30 用户定：只能加不能减，数量只能在快捷项里选、不能自定义，标约合美元）
   不合法（周剩余或临时额度会小于 0）的人在填写和确认里都标红，有一个不合法就不能提交。
   批量提交后逐人出结果，失败的能单独重试，成功的不会再做一遍。单人成功直接 Toast 关掉。
 */
@@ -18,7 +18,7 @@ export type QuotaMode = 'limit' | 'add' | 'temp';
 const TITLE: Record<QuotaMode, [string, string]> = {
   limit: ['调整周上限', '批量调整周上限'],
   add: ['增加额度', '批量增加额度'],
-  temp: ['调整临时额度', '批量调整临时额度'],
+  temp: ['增加临时额度', '批量增加临时额度'],
 };
 
 export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMode | null; memberIds: string[]; /** 从哪个范围调的，记日志用 */ scope?: KwScope; onClose: () => void }) {
@@ -26,7 +26,6 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
   const [step, setStep] = useState<'form' | 'confirm' | 'result'>('form');
   const [value, setValue] = useState('');
   const [kind, setKind] = useState<'week' | 'temp'>('temp');
-  const [sign, setSign] = useState<'add' | 'sub'>('add');
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<QuotaResult[]>([]);
 
@@ -41,19 +40,19 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
     setStep('form');
     setResults([]);
     setKind('temp');
-    setSign('add');
     setValue(mode === 'limit' && single ? String(single.weeklyLimit) : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode]);
 
+  const isTemp = mode === 'temp' || (mode === 'add' && kind === 'temp');
   const n = Number(value);
   const valid = value !== '' && Number.isInteger(n) && (mode === 'limit' ? n >= 0 : n > 0);
-  const op: QuotaOp | null = !valid ? null : mode === 'limit' ? { kind: 'set-limit', value: n } : mode === 'add' ? (kind === 'week' ? { kind: 'add-limit', value: n } : { kind: 'temp', value: n }) : { kind: 'temp', value: sign === 'add' ? n : -n };
+  const op: QuotaOp | null = !valid ? null : mode === 'limit' ? { kind: 'set-limit', value: n } : mode === 'add' ? (kind === 'week' ? { kind: 'add-limit', value: n } : { kind: 'temp', value: n }) : { kind: 'temp', value: n };
   const previews = op ? targets.map((m) => ({ m, ...previewQuota(m, op) })) : [];
   const invalid = previews.filter((p) => p.error);
   const canNext = !!op && !invalid.length;
 
-  const opLabel = !op ? '' : op.kind === 'set-limit' ? '调整周上限' : op.kind === 'add-limit' ? '增加周额度（周上限）' : op.value >= 0 ? '增加临时额度' : '减少临时额度';
+  const opLabel = !op ? '' : op.kind === 'set-limit' ? '调整周上限' : op.kind === 'add-limit' ? '增加周额度（周上限）' : '增加临时额度';
   const unitLabel = op?.kind === 'temp' ? '临时额度' : '周上限';
 
   const submit = async (ids: string[], retry = false) => {
@@ -92,7 +91,11 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
       <div className="app-kw-form">
         {single && (
           <p className="app-kw-summary">
-            {single.name} · 周上限 {single.weeklyLimit.toLocaleString()} · 本周已用 {statsOf(single).weekUsed.toLocaleString()} · 本周剩余 {statsOf(single).weekLeft.toLocaleString()} · 临时额度 {statsOf(single).tempLeft.toLocaleString()}
+            {mode === 'limit'
+              ? `当前的周上限为 ${single.weeklyLimit.toLocaleString()}`
+              : mode === 'temp'
+                ? `当前的临时额度为 ${statsOf(single).tempLeft.toLocaleString()}`
+                : `${single.name} · 周上限 ${single.weeklyLimit.toLocaleString()} · 本周已用 ${statsOf(single).weekUsed.toLocaleString()} · 本周剩余 ${statsOf(single).weekLeft.toLocaleString()} · 临时额度 ${statsOf(single).tempLeft.toLocaleString()}`}
           </p>
         )}
         {batch && <p className="app-kw-summary">已选 {targets.length} 人，只对勾选的人生效</p>}
@@ -106,18 +109,16 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
             <span className="app-kw-form__hint">{kind === 'week' ? '加在现有周上限上，以后每周都按新上限发放' : '单独入账，不随周清零，先扣它再扣周额度'}</span>
           </div>
         )}
-        {mode === 'temp' && (
-          <div className="app-kw-form__field">
-            <span>操作</span>
-            <Tabs variant="segment" value={sign} onChange={(v) => setSign(v as typeof sign)}>
-              <TabItem value="add">增加</TabItem>
-              <TabItem value="sub">减少</TabItem>
-            </Tabs>
-          </div>
-        )}
         <div className="app-kw-form__field">
           <span>{mode === 'limit' ? '调整后的周上限' : '数量'}</span>
-          <AmountPicker value={value} onChange={setValue} placeholder={mode === 'limit' ? '调整后的周上限' : '正整数'} />
+          {/* 临时额度只能选快捷项，标约合美元（11-30 用户定） */}
+          <AmountPicker
+            value={value}
+            onChange={setValue}
+            placeholder={mode === 'limit' ? '调整后的周上限' : '正整数'}
+            custom={!isTemp}
+            showUsd={isTemp}
+          />
           {value !== '' && !valid && <span className="app-kw-form__error">请填{mode === 'limit' ? '不小于 0 的整数' : '正整数'}</span>}
           {single && op && !previews[0]?.error && (
             <span className="app-kw-form__hint">
@@ -208,9 +209,8 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
     <Dialog
       open={open}
       onOpenChange={(v) => !v && !busy && onClose()}
-      // 填写、确认、结果三步内容不一样长，弹窗高度定死不跳（设计规则 · 浮层），放不下在里面滚
+      // 高度跟内容走，不留空（11-30 用户定）；批量人多时弹窗最高到窗口，里面滚
       size={560}
-      height={560}
       title={step === 'confirm' ? `确认${mode ? TITLE[mode][batch ? 1 : 0] : ''}` : step === 'result' ? '操作结果' : mode ? TITLE[mode][batch ? 1 : 0] : ''}
       footer={footer}
     >
