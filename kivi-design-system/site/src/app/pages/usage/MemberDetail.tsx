@@ -61,7 +61,7 @@ export function MemberDetail({
     );
   }
   const s = statsOf(m, balance);
-  // 在哪：部门 · 组；项目和分摊（1 个 100%，2 个各 50%）
+  // 在哪：部门 - 组；项目和分摊（1 个 100%，2 个各 50%）
   const where = [placeLabel(m.org, state), ...m.projects.map((p) => `${placeLabel(p, state)} ${Math.round(100 / m.projects.length)}%`)].join('｜');
 
   const exportDetail = () => {

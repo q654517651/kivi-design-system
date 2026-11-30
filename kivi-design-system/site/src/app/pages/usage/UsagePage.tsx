@@ -87,8 +87,9 @@ function Admin() {
   const unitGroups = useMemo(() => state.groups.filter((g) => g.unitId === scope.unitId), [state.groups, scope.unitId]);
   const logs = useMemo(() => {
     if (!scope.unitId) return state.logs;
-    const prefix = `${DIM_LABEL[dim]} · ${scopeLabel(scope, state)}`;
-    return state.logs.filter((l) => l.scope?.startsWith(prefix) || members.some((m) => m.name === l.target));
+    const prefix = `${DIM_LABEL[dim]} - ${scopeLabel(scope, state)}`;
+    // 本机旧数据里的范围还是用「 · 」连的，换成横线再比
+    return state.logs.filter((l) => l.scope?.split(' · ').join(' - ').startsWith(prefix) || members.some((m) => m.name === l.target));
   }, [state, scope, dim, members]);
 
   // 本周概览：项目维度按分摊算消耗和花费，额度是人身上的不分摊

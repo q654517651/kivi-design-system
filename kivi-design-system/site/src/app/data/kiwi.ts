@@ -103,12 +103,12 @@ export const shareOf = (m: KwMember, dim: KwDim) => (dim === 'org' ? 1 : m.proje
 const unitOf = (id?: string, state = kiwi.get()) => state.units.find((u) => u.id === id);
 const groupOfId = (id?: string, state = kiwi.get()) => state.groups.find((g) => g.id === id);
 
-/** 「设计部 · UI 设计组」「短剧」 */
+/** 「设计部 - UI 设计组」「短剧」（连接符用横线，11-30 用户定） */
 export function placeLabel(p?: KwPlace, state = kiwi.get()) {
   if (!p) return '';
   const u = unitOf(p.unitId, state)?.name ?? '';
   const g = groupOfId(p.groupId, state)?.name;
-  return g ? `${u} · ${g}` : u;
+  return g ? `${u} - ${g}` : u;
 }
 
 export function scopeLabel(s: KwScope, state = kiwi.get()) {
@@ -116,8 +116,8 @@ export function scopeLabel(s: KwScope, state = kiwi.get()) {
   return placeLabel({ unitId: s.unitId, groupId: s.groupId }, state);
 }
 
-/** 日志里的范围：「部门 · 设计部 · UI 设计组」 */
-const scopeText = (dim: KwDim, p?: KwPlace) => `${DIM_LABEL[dim]} · ${placeLabel(p)}`;
+/** 日志里的范围：「部门 - 设计部 - UI 设计组」 */
+const scopeText = (dim: KwDim, p?: KwPlace) => `${DIM_LABEL[dim]} - ${placeLabel(p)}`;
 
 // ---------- 统计 ----------
 
@@ -352,5 +352,5 @@ export async function setMemberRole(memberId: string, unitId: string, role: KwMe
 
 /** 导出留痕 */
 export function logExport(target: string, after: string, scope?: KwScope) {
-  log({ action: '导出', target, after, scope: scope ? `${DIM_LABEL[scope.dim]} · ${scopeLabel(scope)}` : undefined });
+  log({ action: '导出', target, after, scope: scope ? `${DIM_LABEL[scope.dim]} - ${scopeLabel(scope)}` : undefined });
 }

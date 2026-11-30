@@ -97,7 +97,7 @@ export function MembersTab({
       `猕猴桃用量-${DIM_LABEL[dim]}-${scopeLabel(scope)}-${fmtTime(now, false)}`,
       ['姓名', '部门', '项目', ...(dim === 'project' ? ['分摊'] : []), '周上限', '本周已用', '本周剩余', '临时额度剩余', dim === 'project' ? '本周分摊花费(美元)' : '本周预估花费(美元)', '采纳率', '下载率'],
       target.map((m) => [m.name, placeLabel(m.org), projectsText(m), ...(dim === 'project' ? [pct(m.w)] : []), m.weeklyLimit, m.s.weekUsed, m.s.weekLeft, m.s.tempLeft, (m.s.cost * m.w).toFixed(2), pct(m.adoption), pct(m.download)]),
-      [`范围：${DIM_LABEL[dim]} · ${scopeLabel(scope)}`, `统计周期：本周`, `数据更新时间：${fmtTime(now)}`, `折算汇率：1 猕猴桃 = 0.035 美元`, ...(dim === 'project' ? ['分摊：在 1 个项目算 100%，在 2 个项目各算 50%'] : [])],
+      [`范围：${DIM_LABEL[dim]} - ${scopeLabel(scope)}`, `统计周期：本周`, `数据更新时间：${fmtTime(now)}`, `折算汇率：1 猕猴桃 = 0.035 美元`, ...(dim === 'project' ? ['分摊：在 1 个项目算 100%，在 2 个项目各算 50%'] : [])],
     );
     logExport(`${scopeLabel(scope)} 成员列表`, `${what} · ${target.length} 人`, scope);
     toast.success(`已导出 ${target.length} 人`);
@@ -122,7 +122,7 @@ export function MembersTab({
     // 部门：全部时看部门，部门里看组；项目一列看他在哪几个项目
     ...(dim === 'org'
       ? [
-          // 部门和组合成一列「部门」：设计部 · UI 设计组（11-30 用户定）；选中某个子分组时不显示
+          // 部门和组合成一列「部门」：设计部 - UI 设计组（11-30 用户定）；选中某个子分组时不显示
           ...(scope.groupId ? [] : [{ key: 'org', title: '部门', width: 176, render: (m: Row) => placeLabel(m.org, state) }]),
           { key: 'projects', title: '项目', width: 160, render: (m: Row) => projectsText(m) || <span className="app-kw-muted">—</span> },
         ]

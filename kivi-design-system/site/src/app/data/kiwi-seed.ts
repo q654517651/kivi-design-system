@@ -161,7 +161,7 @@ export function seedKiwi(): KwState {
   /** 项目里没有子分组（11-30 用户定），成员由 KIVI 自动同步 */
   const place = (unitId: string): KwPlace => ({ unitId });
   const members: KwMember[] = [];
-  // 「我」：设计部 · UI 设计组；在短剧和 KIVI 平台两个项目，各分摊 50%
+  // 「我」：设计部 - UI 设计组；在短剧和 KIVI 平台两个项目，各分摊 50%
   members.push({
     id: ME,
     name: 'KIVI',
@@ -210,7 +210,7 @@ export function seedKiwi(): KwState {
     { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72 },
     { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
     { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },
-  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '部门 · 设计部 · UI 设计组' }));
+  ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '部门 - 设计部 - UI 设计组' }));
 
   return { units, groups, members, logs };
 }
