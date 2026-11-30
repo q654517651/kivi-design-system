@@ -190,8 +190,8 @@ function Admin() {
                       <Stats
                         items={[
                           { label: '人数', value: members.length },
-                          { label: dim === 'project' ? '本周分摊消耗' : '本周总消耗', value: overview.used.toLocaleString(), kiwi: true },
                           { label: dim === 'project' ? '本周分摊花费' : '本周预估花费', value: money(overview.cost) },
+                          { label: dim === 'project' ? '本周分摊消耗' : '本周总消耗', value: overview.used.toLocaleString(), kiwi: true },
                           { label: '周额度合计', value: overview.limit.toLocaleString(), kiwi: true },
                           { label: '临时额度剩余', value: overview.temp.toLocaleString(), kiwi: true },
                         ]}

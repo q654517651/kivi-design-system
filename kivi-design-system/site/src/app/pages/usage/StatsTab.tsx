@@ -10,7 +10,7 @@ import { downloadCsv, fmtTime, KwTable, Pager, pageOf, Stats, type Column, type 
   范围跟侧栏走：组负责人看自己组；看整个部门 / 项目时多一张分组对比；超管看全部时是部门对比 / 项目对比。
   项目维度按分摊算（11-30 用户定：1 个项目 100%，2 个各 50%），部门维度算全额。
   - 周期：本周 / 上周 / 近 4 周 / 近 3 个月 / 自定义；切到别的页签再回来、从成员详情返回都还在
-  - 概览：消耗合计、预估花费、人均消耗、采纳率、下载率
+  - 概览：预估花费、消耗合计、人均消耗、采纳率、下载率（花费放前面，猕猴桃数连在一起，11-30 用户定）
   - 消耗趋势（31 天以内按天，更长按周）+ 模型消耗占比
   - 对比（看整块时）：每组一行，按消耗从高到低，点一行进那个组；超管看全部时每个部门 / 项目一行，点一行进去
   - 成员排行：这段时间谁用得多，点一行进成员详情（详情停在同一段时间）
@@ -181,8 +181,8 @@ export function StatsTab({
 
       <Stats
         items={[
-          { label: dim === 'project' ? '分摊消耗合计' : '消耗合计', value: total.toLocaleString(), kiwi: true },
           { label: dim === 'project' ? '分摊花费' : '预估花费', value: money(total * 0.035) },
+          { label: dim === 'project' ? '分摊消耗合计' : '消耗合计', value: total.toLocaleString(), kiwi: true },
           { label: '人均消耗', value: members.length ? Math.round(total / members.length).toLocaleString() : '—', kiwi: true },
           { label: '采纳率', value: pct(avg(members.map((m) => m.adoption))) },
           { label: '下载率', value: pct(avg(members.map((m) => m.download))) },
