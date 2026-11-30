@@ -738,3 +738,9 @@
   flex: 1;
   min-width: 0;
 }
+
+/* 猕猴桃图标品牌绿，和右上角余额一样（11-30 用户定） */
+.app-kw-stats dd > .kv-icon,
+.app-kw-mine__amount > .kv-icon {
+  color: var(--color-brand-solid);
+}
