@@ -197,7 +197,7 @@ export function seedKiwi(): KwState {
       });
     }
   }
-  // 负责人：每个部门、每个组、每个项目各一个（「我」当哪个由演示开关的身份决定，不写在这里）
+  // 管理员：每个部门、每个组、每个项目各一个（「我」当哪个由演示开关的身份决定，不写在这里）
   const inUnit = (u: Omit<KwUnit, 'adminIds'>) => members.filter((m) => m.id !== ME && (u.dim === 'org' ? m.org.unitId === u.id : m.projects.some((p) => p.unitId === u.id)));
   const inGroup = (g: Omit<KwGroup, 'adminIds'>) => members.filter((m) => m.id !== ME && (m.org.groupId === g.id || m.projects.some((p) => p.groupId === g.id)));
   const units: KwUnit[] = UNITS.map((u) => ({ ...u, adminIds: inUnit(u).slice(-1).map((m) => m.id) }));

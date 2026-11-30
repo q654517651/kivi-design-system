@@ -9,7 +9,7 @@ import { createStore, uid, useStore } from './store';
   猕猴桃管理（11-27 原型）的假后端：部门、项目、组、成员、操作日志，存本机。
   11-30 用户定：两个维度。部门：部门 → 子分组（两层，可以自定义建）；项目：只有一层，从 KIVI 项目列表来，
   成员由 KIVI 自动同步、面板里不能加人移人。额度挂在人身上（一人一份），两个维度看到的是同一个数；
-  人最多在 2 个项目，分摊 100% 或各 50%。只要是管理员都能调额度；部门 / 项目负责人只在 KIVI 管理后台指定。页面只读这里、调这里的动作；所有改动都写操作日志。
+  人最多在 2 个项目，分摊 100% 或各 50%。只要是管理员都能调额度；高级管理员只在 KIVI 管理后台指定。页面只读这里、调这里的动作；所有改动都写操作日志。
   「我」的余额就是右上角那个余额（db.balance）：先扣临时额度、再扣周额度（11-30 用户定），
   「我」的本周已用 = 周上限 + 临时额度 − 余额，给「我」加额度时余额跟着加。
 */
@@ -25,15 +25,15 @@ const OPERATOR = 'KIVI';
 
 export const DIM_LABEL: Record<KwDim, string> = { org: '部门', project: '项目' };
 
-// ---------- 身份：我在哪几个节点当负责人 ----------
+// ---------- 身份：我在哪几个节点当管理员 ----------
 
 export const ROLE_LABEL: Record<KwRole, string> = {
   user: '用户',
-  'group-admin': '组负责人',
-  'unit-admin': '部门 / 项目负责人',
+  'group-admin': '管理员',
+  'unit-admin': '高级管理员',
   'super-admin': '超级管理员',
 };
-/** 演示身份对应的节点：组负责人 = UI 设计组（只管一个组，没有侧栏）；部门 / 项目负责人 = 设计部 + 短剧（演示兼任两个维度） */
+/** 演示身份对应的节点：管理员 = UI 设计组（只管一个组，没有侧栏）；高级管理员 = 设计部 + 短剧（演示兼任两个维度） */
 const ROLE_NODES: Record<KwRole, string[]> = {
   user: [],
   'group-admin': ['og-ui'],
@@ -42,7 +42,7 @@ const ROLE_NODES: Record<KwRole, string[]> = {
 };
 export const isManager = (role: KwRole) => role !== 'user';
 
-/** 节点的负责人：数据里的 + 演示身份里「我」当的 */
+/** 节点的管理员：数据里的 + 演示身份里「我」当的 */
 export function adminsOf(node: KwUnit | KwGroup, role: KwRole = demo.get().role): string[] {
   return ROLE_NODES[role].includes(node.id) ? [ME, ...node.adminIds.filter((x) => x !== ME)] : node.adminIds;
 }
@@ -64,7 +64,7 @@ export function accessOf(role: KwRole, state = kiwi.get()): KwAccess {
   return { dims, all: false, units, groups };
 }
 
-/** 能不能管这个部门 / 项目整块（建删组、设负责人） */
+/** 能不能管这个部门 / 项目整块（建删组、设管理员） */
 export const canManageUnit = (a: KwAccess, unitId: string) => a.all || a.units.includes(unitId);
 
 // ---------- 范围 ----------
@@ -76,7 +76,7 @@ export interface KwScope {
   groupId?: string;
 }
 
-/** 进来时默认看哪：超管看全部，部门 / 项目负责人看第一块，组负责人看第一个组 */
+/** 进来时默认看哪：超管看全部，高级管理员看第一块，管理员看第一个组 */
 export function defaultScope(a: KwAccess, dim: KwDim = a.dims[0] ?? 'org', state = kiwi.get()): KwScope {
   if (a.all) return { dim };
   const unit = state.units.find((u) => u.dim === dim && a.units.includes(u.id));
@@ -230,7 +230,7 @@ export async function applyQuota(ids: string[], op: QuotaOp, { retry = false, sc
   });
 }
 
-/** 从负责人名单里去掉某人（换组、改权限时） */
+/** 从管理员名单里去掉某人（换组、改权限时） */
 const dropAdmin = (s: KwState, memberId: string, nodeIds: (string | undefined)[]): KwState => ({
   ...s,
   units: s.units.map((u) => (nodeIds.includes(u.id) ? { ...u, adminIds: u.adminIds.filter((a) => a !== memberId) } : u)),
@@ -248,7 +248,7 @@ export async function addMember(person: { id: string; name: string }, org: KwPla
   });
 }
 
-/** 删除用户（11-30 用户定）：删了就没有 KIVI 权限了，部门、项目、负责人身份一起去掉；历史消耗、操作日志都留着。不是「移出部门」，人一定有部门 */
+/** 删除用户（11-30 用户定）：删了就没有 KIVI 权限了，部门、项目、管理员身份一起去掉；历史消耗、操作日志都留着。不是「移出部门」，人一定有部门 */
 export async function deleteMember(id: string) {
   return request(() => {
     const m = memberOf(id);
@@ -312,12 +312,12 @@ export async function deleteGroup(groupId: string) {
 
 /**
  * 成员在某个部门 / 项目里的权限（11-27：在成员的「⋯ → 调整权限」里改，不在分组上任免；11-30：两个维度分别指定）。
- * 组负责人能在本组设、取消别的组负责人；部门 / 项目负责人还能设部门 / 项目负责人。
+ * 管理员能在本组设、取消别的管理员；高级管理员还能设高级管理员。
  */
 export type KwMemberRole = 'member' | 'group-admin' | 'unit-admin';
 export const MEMBER_ROLE_LABEL: Record<KwDim, Record<KwMemberRole, string>> = {
-  org: { member: '成员', 'group-admin': '组负责人', 'unit-admin': '部门负责人' },
-  project: { member: '成员', 'group-admin': '组负责人', 'unit-admin': '项目负责人' },
+  org: { member: '成员', 'group-admin': '管理员', 'unit-admin': '高级管理员' },
+  project: { member: '成员', 'group-admin': '管理员', 'unit-admin': '高级管理员' },
 };
 
 export function roleOfMember(m: KwMember, unitId: string, state = kiwi.get(), role: KwRole = demo.get().role): KwMemberRole {

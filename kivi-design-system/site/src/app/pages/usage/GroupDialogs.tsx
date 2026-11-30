@@ -4,7 +4,7 @@ import { createGroup, renameGroup, useKiwi, type KwGroup } from '../../data/kiwi
 import { attempt } from '../../flows/errors';
 
 /*
-  分组的几个弹窗（部门 / 项目负责人以上，从左栏那一段的「+」和组的「⋯」打开）：新建分组、重命名分组。
+  分组的几个弹窗（高级管理员以上，从左栏那一段的「+」和组的「⋯」打开）：新建分组、重命名分组。
   只有两层（11-30 用户定）：部门 → 组、项目 → 分组，组下面不能再分。
 */
 
@@ -23,7 +23,7 @@ export function CreateGroupDialog({ unitId, onCreated, onClose }: { unitId?: str
     const id = await attempt(() => createGroup(unitId, name.trim()));
     setBusy(false);
     if (id) {
-      toast.success(`已新建「${name.trim()}」，可以在成员的「⋯ → 调整权限」里设组负责人`);
+      toast.success(`已新建「${name.trim()}」，可以在成员的「⋯ → 调整权限」里设管理员`);
       onCreated?.(id);
       onClose();
     }
