@@ -248,6 +248,16 @@ export async function addMember(person: { id: string; name: string }, org: KwPla
   });
 }
 
+/** 删除用户（11-30 用户定）：删了就没有 KIVI 权限了，部门、项目、负责人身份一起去掉；历史消耗、操作日志都留着。不是「移出部门」，人一定有部门 */
+export async function deleteMember(id: string) {
+  return request(() => {
+    const m = memberOf(id);
+    if (!m) return;
+    kiwi.set((s) => ({ ...dropAdmin(s, id, [m.org.unitId, m.org.groupId, ...m.projects.map((p) => p.unitId)]), members: s.members.filter((x) => x.id !== id) }));
+    log({ action: '删除用户', target: m.name, before: placeLabel(m.org), scope: scopeText('org', m.org) });
+  });
+}
+
 /** 人最多在几个项目（项目成员由 KIVI 自动同步，面板里不能改，11-30 用户定） */
 export const MAX_PROJECTS = 2;
 
