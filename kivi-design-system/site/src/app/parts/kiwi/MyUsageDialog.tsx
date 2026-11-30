@@ -175,7 +175,7 @@ function MyUsage() {
             }}
           />
           <span className="app-kw-filters__note">
-            消耗明细可能有几分钟延迟 · 更新于 {fmtTime(Date.now()).slice(11)}
+            仅展示近 1 个月明细，数据更新可能延时
           </span>
         </div>
         <KwTable
