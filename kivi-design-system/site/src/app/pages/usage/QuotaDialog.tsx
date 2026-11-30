@@ -8,7 +8,7 @@ import { handleError } from '../../flows/errors';
   调额度（11-27 原型），单人和批量共用一个弹窗，三步：填写 → 二次确认 → 结果。
   - limit：调整周上限（填调整后的值）。单人、批量都有
   - add：批量增加额度，选周额度（在周上限上加）还是临时额度（单独入账）
-  - temp：增加临时额度（11-30 用户定：只能加不能减，数量下拉选 3,000 / 5,000 / 7,000 / 10,000、不能自定义，标约合美元）
+  - temp：添加临时额度（一笔一笔单独入账；11-30 用户定：只能加不能减，数量下拉选 3,000 / 5,000 / 7,000 / 10,000、不能自定义，标约合美元）
   不合法（周剩余或临时额度会小于 0）的人在填写和确认里都标红，有一个不合法就不能提交。
   批量提交后逐人出结果，失败的能单独重试，成功的不会再做一遍。单人成功直接 Toast 关掉。
 */
@@ -18,7 +18,7 @@ export type QuotaMode = 'limit' | 'add' | 'temp';
 const TITLE: Record<QuotaMode, [string, string]> = {
   limit: ['调整周上限', '批量调整周上限'],
   add: ['增加额度', '批量增加额度'],
-  temp: ['增加临时额度', '批量增加临时额度'],
+  temp: ['添加临时额度', '批量添加临时额度'],
 };
 
 export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMode | null; memberIds: string[]; /** 从哪个范围调的，记日志用 */ scope?: KwScope; onClose: () => void }) {
@@ -52,7 +52,7 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
   const invalid = previews.filter((p) => p.error);
   const canNext = !!op && !invalid.length;
 
-  const opLabel = !op ? '' : op.kind === 'set-limit' ? '调整周上限' : op.kind === 'add-limit' ? '增加周额度（周上限）' : '增加临时额度';
+  const opLabel = !op ? '' : op.kind === 'set-limit' ? '调整周上限' : op.kind === 'add-limit' ? '增加周额度（周上限）' : '添加临时额度';
   const unitLabel = op?.kind === 'temp' ? '临时额度' : '周上限';
 
   const submit = async (ids: string[], retry = false) => {

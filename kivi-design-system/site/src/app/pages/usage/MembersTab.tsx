@@ -11,7 +11,7 @@ import type { QuotaMode } from './QuotaDialog';
 /*
   成员与额度：搜索、分页（看哪个部门 / 项目 / 组在左栏选）；勾选后出批量操作栏（只对勾了的人生效，筛选不会隐式选中别人）。
   点一行进成员详情，返回时筛选、页码、勾选都还在（状态在 UsagePage 里）。
-  「⋯」：调整周上限、增加临时额度；部门维度还有调整子分组（能管整个部门时）、调整权限、删除用户。没有「移出部门」：人一定有部门；删除用户 = 他失去 KIVI 权限（11-30 用户定）。
+  「⋯」：调整周上限、添加临时额度；部门维度还有调整子分组（能管整个部门时）、调整权限、删除用户。没有「移出部门」：人一定有部门；删除用户 = 他失去 KIVI 权限（11-30 用户定）。
   11-30 用户定：只要是管理员都能调额度；项目成员由 KIVI 自动同步，项目维度只看和调额度，消耗、花费按分摊算。
   调整权限管理员也能做：在本组里设别人为管理员、取消别的管理员（11-27 定）。自己不能改自己的权限、不能移除自己。
 */
@@ -159,7 +159,7 @@ export function MembersTab({
           <Dropdown placement="bottom-end" trigger={<IconButton icon="More" label="更多操作" variant="ghost-muted" size={28} />}>
             <Menu>
               <MenuItem onClick={() => onQuota('limit', [m.id])}>调整周上限</MenuItem>
-              <MenuItem onClick={() => onQuota('temp', [m.id])}>增加临时额度</MenuItem>
+              <MenuItem onClick={() => onQuota('temp', [m.id])}>添加临时额度</MenuItem>
               {/* 项目维度只看和调额度：成员自动同步、没有子分组、超级管理员在后台指定 */}
               {dim === 'org' && canMove(m.unitId) && <MenuItem onClick={() => onMove([m.id])}>调整子分组</MenuItem>}
               {/* 自己不能改自己的权限、不能删除自己（不然自己就管不了了） */}

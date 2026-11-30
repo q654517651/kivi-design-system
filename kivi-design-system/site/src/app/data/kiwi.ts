@@ -181,7 +181,7 @@ function bumpBalance(id: string, delta: number) {
 /** 额度操作：设周上限 / 周上限加多少 / 临时额度加减多少 */
 export type QuotaOp = { kind: 'set-limit'; value: number } | { kind: 'add-limit'; value: number } | { kind: 'temp'; value: number };
 
-export const QUOTA_OP_LABEL = { 'set-limit': '调整周上限', 'add-limit': '增加周额度', temp: '增加临时额度' } as const;
+export const QUOTA_OP_LABEL = { 'set-limit': '调整周上限', 'add-limit': '增加周额度', temp: '添加临时额度' } as const;
 
 /** 操作后的样子；不合法（周剩余或临时额度小于 0）返回 error */
 export function previewQuota(m: KwMember, op: QuotaOp): { before: number; after: number; error?: string } {
@@ -219,7 +219,7 @@ export async function applyQuota(ids: string[], op: QuotaOp, { retry = false, sc
         const s0 = statsOf(m);
         patchMember(id, { ...markNow(s0), tempLeft: s0.tempLeft + op.value });
         bumpBalance(id, op.value);
-        log({ action: op.value >= 0 ? '增加临时额度' : '减少临时额度', target: m.name, before: String(p.before), after: String(p.after), scope: where });
+        log({ action: '添加临时额度', target: m.name, before: String(p.before), after: String(p.after), scope: where });
       } else {
         patchMember(id, { ...markNow(statsOf(m)), weeklyLimit: p.after });
         bumpBalance(id, p.after - p.before);

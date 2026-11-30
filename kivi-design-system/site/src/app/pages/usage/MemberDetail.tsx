@@ -10,7 +10,7 @@ import type { QuotaMode } from './QuotaDialog';
 
 /*
   成员详情：额度和花费、消耗趋势（近 7 天 / 近 30 天 / 自定义）、模型消耗占比、逐笔消耗记录（时间、模型筛选，分页）。
-  只给用量元数据，不给生成的内容。右上：调整周上限、增加临时额度、导出。
+  只给用量元数据，不给生成的内容。右上：调整周上限、添加临时额度、导出。
 */
 
 const PAGE = 10;
@@ -115,7 +115,7 @@ export function MemberDetail({
             调整周上限
           </Button>
           <Button size={32} variant="secondary" onClick={() => onQuota('temp', [m.id])}>
-            增加临时额度
+            添加临时额度
           </Button>
           <Button size={32} variant="secondary" leftIcon="Download" onClick={exportDetail}>
             导出
@@ -153,7 +153,6 @@ export function MemberDetail({
             options={[{ value: 'all', label: '全部模型' }, ...share.rows.map((r) => ({ value: r.model, label: modelInfo(r.model).label, icon: modelInfo(r.model).icon }))]}
             onChange={(v) => { setModel(v); setPage(1); }}
           />
-          <span className="app-kw-filters__note">只展示用量，不展示生成的内容</span>
         </div>
         <KwTable columns={columns} rows={pageOf(rows, page, PAGE)} rowKey={(r) => r.id} status={load.status} onRetry={load.retry} empty="这段时间没有消耗" skeletonRows={PAGE} />
         {load.status === 'ready' && <Pager total={rows.length} page={page} pageSize={PAGE} onChange={setPage} />}

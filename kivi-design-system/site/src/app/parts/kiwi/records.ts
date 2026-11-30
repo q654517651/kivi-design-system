@@ -27,7 +27,7 @@ export function ledgerOf(m: KwMember, from: number, to: number, now = Date.now()
   for (const l of kiwi.get().logs) {
     if (l.target !== m.name || l.at < from || l.at >= to || !/临时额度/.test(l.action)) continue;
     const delta = Number(l.after) - Number(l.before);
-    if (delta) out.push({ id: `${m.id}-temp-${l.id}`, at: l.at, reason: delta > 0 ? '临时额度添加' : '临时额度减少', amount: delta });
+    if (delta) out.push({ id: `${m.id}-temp-${l.id}`, at: l.at, reason: '临时额度添加', amount: delta });
   }
 
   // 「我」在演示站里真生成过的

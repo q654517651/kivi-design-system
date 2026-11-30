@@ -206,7 +206,7 @@ export function seedKiwi(): KwState {
   const now = Date.now();
   const byName = (i: number) => members[i];
   const logs: KwLog[] = [
-    { action: '增加临时额度', target: byName(8).name, before: '0', after: '10000', hours: 50 },
+    { action: '添加临时额度', target: byName(8).name, before: '0', after: '10000', hours: 50 },
     { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72 },
     { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
     { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },

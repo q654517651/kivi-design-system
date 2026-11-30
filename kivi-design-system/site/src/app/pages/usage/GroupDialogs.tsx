@@ -23,7 +23,7 @@ export function CreateGroupDialog({ unitId, onCreated, onClose }: { unitId?: str
     const id = await attempt(() => createGroup(unitId, name.trim()));
     setBusy(false);
     if (id) {
-      toast.success(`已新建「${name.trim()}」，可以在成员的「⋯ → 调整权限」里设管理员`);
+      toast.success(`已新建「${name.trim()}」`);
       onCreated?.(id);
       onClose();
     }

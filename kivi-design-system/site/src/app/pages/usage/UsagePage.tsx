@@ -101,7 +101,7 @@ function Admin() {
   const removeGroup = (g: KwGroup) =>
     confirm({
       title: `删除分组「${g.name}」？`,
-      description: '组里还有成员时不能删，先把他们调到别的组。历史消耗和日志都保留。',
+      description: '组里还有成员时不能删，先把他们调到别的组。',
       confirmText: '删除',
       onConfirm: async () => {
         const ok = await attempt(() => deleteGroup(g.id).then(() => true));

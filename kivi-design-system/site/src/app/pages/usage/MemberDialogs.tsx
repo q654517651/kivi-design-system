@@ -191,7 +191,7 @@ export function MoveMemberDialog({ memberIds, scope, groups, onDone, onClose }: 
       onOpenChange={(v) => !v && !busy && onClose()}
       size={400}
       title={members.length > 1 ? `把 ${members.length} 人移到分组` : '调整分组'}
-      description={crossUnit ? '选中的人不在同一个部门或项目里，只能在同一个里面调分组' : '之前的消耗还算在原来的组，换组后按新组管理'}
+      description={crossUnit ? '选中的人不在同一个部门里，只能在同一个部门里调子分组' : undefined}
       footer={
         <>
           <Button size={36} variant="secondary" disabled={busy} onClick={onClose}>
