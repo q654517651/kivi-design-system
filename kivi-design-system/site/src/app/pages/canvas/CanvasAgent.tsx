@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type Ref } from 'react';
 import {
-  ActionCard,
   Button,
   Dropdown,
+  ExpertRecord,
   GeneratingDots,
   IconButton,
   Kimo,
@@ -15,14 +15,18 @@ import {
   type AttachmentItem,
   type GeneratingType,
 } from '@kivi';
-import { NEW_CHAT, activeTurnOf, answerConfirm, newCanvasChat, sendAgent, stopAgent } from '../../data/agent';
+import { NEW_CHAT, activeTurnOf, newCanvasChat, sendAgent, stopAgent } from '../../data/agent';
 import { getDoc, onAgentSelect } from '../../data/canvas-doc';
 import { db, useDB } from '../../data/db';
 import type { AgentTurn as AgentTurnData, Task } from '../../data/types';
 import { attempt } from '../../flows/errors';
 import { isMediaNode } from '../../rules/canvas';
 import { AgentComposer, type AgentComposerHandle, type AgentComposerMessage } from '../../parts/agent-composer';
+import { useExpertSession } from '../../parts/expert-session';
+import { startExpert } from '../../data/experts';
+import { GENERAL_EXPERT } from '../../../docs/business/expert-data';
 import { AgentTurn } from '../create/AgentTurn';
+import { AgentInterrupt, interruptOf } from '../../parts/agent-interrupt';
 
 /*
   画布右侧 Agent（照线上 ChatPanel，记录在 page-notes/canvas-rewrite-2026-11-18.md）：
@@ -47,6 +51,8 @@ export interface CanvasAgentProps {
   onLocate: (nodeIds: string[]) => void;
   /** 进来就发的一句话（创作首页「画布」输入框里发的） */
   intro?: AgentComposerMessage;
+  /** 新建的对话带上这位专家（专家模式：新建画布带首页当前的专家）。已有的对话各记各的 */
+  expert?: string;
   /** 「添加到对话」的节点（父组件往这里加） */
   attachments: AttachmentItem[];
   onAttachmentsChange: (attachments: AttachmentItem[]) => void;
@@ -54,7 +60,7 @@ export interface CanvasAgentProps {
   composerRef?: Ref<AgentComposerHandle>;
 }
 
-export function CanvasAgent({ canvasId, skill, intro, onLocate, attachments, onAttachmentsChange, composerRef }: CanvasAgentProps) {
+export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, onLocate, attachments, onAttachmentsChange, composerRef }: CanvasAgentProps) {
   const allChats = useDB((s) => s.canvasChats);
   const turns = useDB((s) => s.agentTurns);
   const tasks = useDB((s) => s.tasks);
@@ -64,14 +70,14 @@ export function CanvasAgent({ canvasId, skill, intro, onLocate, attachments, onA
   const [picked, setChatId] = useState<string | undefined>(chats[0]?.id);
   useEffect(() => {
     if (picked || db.get().canvasChats.some((c) => c.canvasId === canvasId)) return;
-    setChatId(newCanvasChat(canvasId));
+    const id = newCanvasChat(canvasId);
+    startExpert({ kind: 'canvas', id }, expert);
+    setChatId(id);
   }, [canvasId, picked]);
   const chatId = picked ?? chats[0]?.id ?? '';
   const chat = chats.find((c) => c.id === chatId);
   const chatTurns = useMemo(() => turns.filter((t) => t.chatId === chatId), [turns, chatId]);
   const active = activeTurnOf(turns, chatId);
-  const waiting = active?.status === 'waiting' ? active : undefined;
-  const pending = waiting?.blocks[waiting.blocks.length - 1];
 
   const [width, setWidth] = useState(WIDTH.base);
   const [resizing, setResizing] = useState(false);
@@ -130,10 +136,20 @@ export function CanvasAgent({ canvasId, skill, intro, onLocate, attachments, onA
   useEffect(() => {
     if (!intro || !chatId || sentIntros.has(intro)) return;
     sentIntros.add(intro);
-    send(intro);
+    sendChecked(intro);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, intro]);
 
+  // 专家模式：输入框顶上的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
+  const [fill, setFill] = useState<{ text: string; key: number }>();
+  const expertSession = useExpertSession({
+    target: { kind: 'canvas', id: chatId },
+    fill: (text) => setFill({ text, key: Date.now() }),
+    disabled: !!active,
+  });
+
+  /** 发给 Agent 之前过一下专家：需求明显属于别的专家就先问 */
+  const sendChecked = (m: AgentComposerMessage) => expertSession.guard(m.text, () => send(m));
   const send = ({ text, attachments: atts, mode }: AgentComposerMessage) =>
     void attempt(() =>
       sendAgent(
@@ -215,56 +231,53 @@ export function CanvasAgent({ canvasId, skill, intro, onLocate, attachments, onA
       </div>
 
       <ScrollArea className="tpl-cv__stream" viewportRef={stream}>
-        <div ref={streamBody} className="tpl-cv__stream-body" data-empty={chatTurns.length === 0 || undefined}>
-          {chatTurns.length === 0 ? (
+        <div ref={streamBody} className="tpl-cv__stream-body" data-empty={(chatTurns.length === 0 && expertSession.notes.length === 0) || undefined}>
+          {chatTurns.length === 0 && expertSession.notes.length === 0 ? (
             <div className="tpl-ca__empty">
               {/* 小 Kimo 在外面飞的时候，面板里这个先藏着，免得出现两个 */}
               <Kimo ref={emptyKimo} size={160} style={{ visibility: petShown ? 'hidden' : undefined }} />
               <span>今天一起创作点什么？</span>
             </div>
           ) : (
-            chatTurns.map((t: AgentTurnData) => <AgentTurn key={t.id} turn={t} tasks={taskMap} assets={assetMap} renderTask={renderTask} regenerate={false} />)
+            // 专家记录按时间和 Agent 的回合排在一起
+            [
+              ...chatTurns.map((t: AgentTurnData) => ({ at: t.createdAt, el: <AgentTurn key={t.id} turn={t} tasks={taskMap} assets={assetMap} renderTask={renderTask} regenerate={false} /> })),
+              ...expertSession.notes.map((n) => ({
+                at: n.createdAt,
+                el: (
+                  <ExpertRecord key={n.id} avatar={n.avatar}>
+                    {n.text}
+                  </ExpertRecord>
+                ),
+              })),
+            ]
+              .sort((a, b) => a.at - b.at)
+              .map((x) => x.el)
           )}
         </div>
       </ScrollArea>
 
-      {/* 手动模式：生成前的确认卡换掉输入框（照线上 GenerateConfirmPanel，两个不同时出现）；输入框藏起来不卸载，写了一半的字还在 */}
-      {waiting && pending?.kind === 'confirm' && (
-        <ActionCard
-          className="tpl-ca__confirm"
-          title={`是否确认${pending.nodeIds.length}个节点生成?`}
-          description={
-            <>
-              {pending.cost > 0 && `预计消耗 ${pending.cost}猕猴桃 · `}
-              <a className="kv-action-card__link" href="#" onClick={(e) => (e.preventDefault(), onLocate(pending.nodeIds))}>
-                点击查看节点参数
-              </a>
-            </>
-          }
-          actions={
-            <>
-              <Button variant="secondary" onClick={() => answerConfirm(waiting.id, false)}>
-                取消
-              </Button>
-              <Button variant="primary" onClick={() => answerConfirm(waiting.id, true)}>
-                确认生成
-              </Button>
-            </>
-          }
-        />
-      )}
+      {/* Agent 等用户回话（生成确认、问题卡、飞书授权）：卡片换掉输入框，宽度和输入框一样；输入框藏起来不卸载，写了一半的字还在 */}
+      {active && <AgentInterrupt turn={active} className="tpl-ca__confirm" onLocate={onLocate} />}
 
-      <div className="tpl-ca__composer-slot" hidden={!!(waiting && pending?.kind === 'confirm')}>
+      {/* 需求不对口：和生成确认卡一样换掉输入框 */}
+      {expertSession.askCard && <div className="tpl-ca__confirm">{expertSession.askCard}</div>}
+
+      <div className="tpl-ca__composer-slot" hidden={!!interruptOf(active) || expertSession.asking}>
         <AgentComposer
+          control={expertSession.bar()}
+          placeholder={expertSession.placeholder}
+          fill={fill}
           skill={skill}
           attachments={attachments}
           onAttachmentsChange={onAttachmentsChange}
           generating={!!active}
           onStop={() => active && stopAgent(active.id)}
-          onSend={send}
+          onSend={sendChecked}
           handleRef={composerRef}
         />
       </div>
+      {expertSession.detailDialog}
     </aside>
     </div>
     {petShown && (

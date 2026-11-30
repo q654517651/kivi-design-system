@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, CreateCard, ExploreCard, Masonry, ProjectCard, PromptBox, ScrollArea, TabItem, Tabs, WorkCard, placeholderImageSrc, type PromptBoxSubmit, type ReferenceStackItem } from '@kivi';
+import { Button, CreateCard, ExpertBar, ExpertCard, ExploreCard, Masonry, ProjectCard, PromptBox, ScrollArea, TabItem, Tabs, WorkCard, placeholderImageSrc, toast, type ExpertItem, type GenTask, type PromptBoxSubmit, type ReferenceStackItem } from '@kivi';
+import { EXPERTS, GENERAL_EXPERT, expertOf, suggestExpert } from '../../../docs/business/expert-data';
 import { SKILL_CATEGORIES, SKILL_ITEMS } from '../../../docs/business/skill-data';
 import { LORAS } from '../../../docs/business/lora-data';
 import { FLOW_CATEGORIES, RATIO, SKILLS, SKILL_CATS, WORKS, flowsOf, type ExploreSkill, type Flow, type Work } from '../../data/catalog';
@@ -10,6 +11,9 @@ import { appendReferences, useReferenceInbox } from '../../data/ref-inbox';
 import { submitTask } from '../../data/tasks';
 import { attempt } from '../../flows/errors';
 import { AgentComposer } from '../../parts/agent-composer';
+import { ExpertDetailHost, expertPlaceholder } from '../../parts/expert-session';
+import { startExpert } from '../../data/experts';
+import type { ChatIntro } from './CreatePage';
 import { useCanvasCards } from '../../parts/canvas-card';
 import type { ExploreTab } from '../explore';
 import { FlowPreview } from '../explore/FlowPreview';
@@ -61,9 +65,14 @@ export function CreateHome({
   onExplore,
   onAllCanvases,
   initialMode = 'generate',
+  expert = GENERAL_EXPERT,
+  onExpertChange,
 }: {
-  /** 生成：对话建好、任务提交后，进这个对话页（参数是新对话的 id） */
-  onSubmit: (chatId: string) => void;
+  /** 当前专家（专家模式）：生成、画布两个入口共用一个，记住用户最近一次的选择，Agent 提交时带进新对话、新画布 */
+  expert?: string;
+  onExpertChange?: (id: string) => void;
+  /** 生成：对话建好、任务提交后，进这个对话页（参数是新对话的 id）。切换器要问的 Agent 需求先不发，带进对话页问完再发（intro） */
+  onSubmit: (chatId: string, intro?: ChatIntro) => void;
   /** 画布：新建画布、打开最近项目、提交想法，都进画布页 */
   onOpenCanvas: () => void;
   /** 最近项目：打开点的那块画布 */
@@ -93,6 +102,18 @@ export function CreateHome({
   // 发现卡上的收藏、点赞和探索页同一份
   const collected = useFavorites();
   const liked = useLikes();
+  // 专家模式：生成入口的任务类型受控（邀请专家时切到 Agent）；专家详情；示例提问填进输入框（生成入口按 key 重新挂上输入框）
+  const [task, setTask] = useState<GenTask>('agent');
+  const [detail, setDetail] = useState<ExpertItem | null>(null);
+  const [fill, setFill] = useState<{ text: string; key: number; mode: HomeMode }>();
+  const invite = (id: string, on: boolean) => {
+    onExpertChange?.(on ? id : GENERAL_EXPERT);
+    if (!on) return;
+    // 图片、视频、音频模式下在详情里点「邀请」：任务类型切到 Agent
+    if (mode === 'generate') setTask('agent');
+    toast.success(`已邀请${expertOf(id).name}`);
+  };
+  const expertBar = <ExpertBar experts={EXPERTS} value={expert} onValueChange={(id) => onExpertChange?.(id)} onDetail={setDetail} placement="bottom-start" />;
   // 最近项目：最近改过的 4 块画布（和侧栏画布历史、资产页「我的画布」同一批）
   const canvases = useDB((s) => s.canvases);
   const recent = useMemo(() => [...canvases].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, PROJECT_COLS - 1), [canvases]);
@@ -104,8 +125,14 @@ export function CreateHome({
     try {
       const chat = await attempt(() => createChat(s.text.trim().slice(0, 20) || '新对话'));
       if (!chat) return false;
-      // Agent：把这句话（连同参考区的素材）发出去，进对话页看它回复
+      // Agent：把这句话（连同参考区的素材）发出去，进对话页看它回复。首页的专家带进新对话（留「XX 加入对话」）
       if (s.task === 'agent') {
+        startExpert({ kind: 'chat', id: chat.id }, expert);
+        // 切换器：需求明显属于别的专家，先不发，进对话页在输入框的位置问，选了再发（和从首页进画布一样）
+        if (suggestExpert(expert, s.text)) {
+          onSubmit(chat.id, { text: s.text, references: s.references });
+          return;
+        }
         const sent = await attempt(() =>
           sendAgent(chat.id, { text: s.text, refs: s.references.map((r) => ({ type: r.type, src: r.src ?? '', name: r.name, duration: r.duration })) }),
         );
@@ -327,13 +354,52 @@ export function CreateHome({
             <div ref={shellRef} className="tpl-home__shell">
               {SHOW_COMPOSER_MOTION && <ComposerMotion />}
               <div ref={generateBox} className="tpl-home__box" data-active={mode === 'generate' || undefined}>
-                <PromptBox placement="bottom-start" references={refs} onReferencesChange={setRefs} onSubmit={submit} skills={SKILL_ITEMS} skillCategories={SKILL_CATEGORIES} loraOptions={LORAS} />
+                <PromptBox
+                  key={fill?.mode === 'generate' ? fill.key : undefined}
+                  defaultValue={fill?.mode === 'generate' ? fill.text : undefined}
+                  task={task}
+                  onTaskChange={setTask}
+                  placement="bottom-start"
+                  references={refs}
+                  onReferencesChange={setRefs}
+                  onSubmit={submit}
+                  skills={SKILL_ITEMS}
+                  skillCategories={SKILL_CATEGORIES}
+                  loraOptions={LORAS}
+                  agentControl={expertBar}
+                  agentPlaceholder={expertPlaceholder(expert)}
+                />
               </div>
               <div ref={canvasBox} className="tpl-home__box" data-active={mode === 'canvas' || undefined} style={generateHeight != null ? { minHeight: generateHeight } : undefined}>
-                <AgentComposer className="tpl-home__agent" placement="bottom-start" onSend={onOpenCanvas} />
+                <AgentComposer
+                  className="tpl-home__agent"
+                  placement="bottom-start"
+                  onSend={onOpenCanvas}
+                  control={expertBar}
+                  placeholder={expertPlaceholder(expert)}
+                  fill={fill?.mode === 'canvas' ? fill : undefined}
+                />
               </div>
             </div>
           </div>
+
+          {/* 专家横条（照堆友）：生成、画布两个入口都有，紧贴输入框下面一行，通用专家不占。点了打开详情，在详情里邀请 */}
+          <div className="tpl-home__experts" role="group" aria-label="专家">
+            {EXPERTS.filter((e) => e.id !== GENERAL_EXPERT).map((e) => (
+              <ExpertCard key={e.id} name={e.name} avatar={e.avatar} invited={expert === e.id} onClick={() => setDetail(e)} />
+            ))}
+          </div>
+          <ExpertDetailHost
+            detail={detail}
+            current={expert}
+            onClose={() => setDetail(null)}
+            onInvite={(e, on) => invite(e.id, on)}
+            onExample={(e, text) => {
+              onExpertChange?.(e.id);
+              if (mode === 'generate') setTask('agent');
+              setFill({ text, key: Date.now(), mode });
+            }}
+          />
 
           {/* 切模式：中间一块和广场换掉，淡入 */}
           {/* 切模式：中间一块和广场直接换，不做淡入淡出（淡入要从全透明起，中间会空一帧、页面闪） */}

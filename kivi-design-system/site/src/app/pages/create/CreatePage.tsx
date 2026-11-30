@@ -22,8 +22,10 @@ import { INITIAL_STATE } from '../../parts/tool-workbench/types';
 import { useBriefLoading } from '../../hooks/useBriefLoading';
 import { isScrollingToBottom, scrollToBottom } from '../../hooks/scrollToBottom';
 import { useOlderPages } from '../../hooks/useOlderPages';
+import { AgentInterrupt, interruptOf } from '../../parts/agent-interrupt';
 import { TaskTags } from '../../parts/task-tags';
 import { AssetInfo, CopyPrompt } from '../../parts/asset-info';
+import { useExpertSession } from '../../parts/expert-session';
 import { RecordFeed } from './RecordFeed';
 import { downloadMedia } from '../../flows/files';
 import { appendReferences, useReferenceInbox } from '../../data/ref-inbox';
@@ -47,7 +49,6 @@ interface ViewItem {
   /** 信息栏：这一格所在记录的提示词和参数 */
   info: ViewerInfo;
 }
-/** 「重新编辑」要填回输入框的东西 */
 const FRESH_MS = 10_000;
 const PAGE_SIZE = 10;
 /** 首次进入对话先出几个骨架 */
@@ -58,13 +59,19 @@ const TOP_GAP = 80;
 /** 离底多近算「在底部」：在底部时内容变高跟着滚 */
 const FOLLOW_GAP = 80;
 
-/** 对话页：对话被删掉了就什么都不画（外壳会回创作首页） */
-export function CreatePage({ chatId }: { chatId: string }) {
-  const chat = useDB((s) => byId(s.chats, chatId));
-  return chat ? <ChatView chat={chat} /> : null;
+/** 从创作首页带进来、还没发的 Agent 需求：切换器要问（需求明显属于别的专家），进来先问，选了再发 */
+export interface ChatIntro {
+  text: string;
+  references: ReferenceStackItem[];
 }
 
-function ChatView({ chat }: { chat: Chat }) {
+/** 对话页：对话被删掉了就什么都不画（外壳会回创作首页） */
+export function CreatePage({ chatId, intro, onIntroDone }: { chatId: string; intro?: ChatIntro; onIntroDone?: () => void }) {
+  const chat = useDB((s) => byId(s.chats, chatId));
+  return chat ? <ChatView chat={chat} intro={intro} onIntroDone={onIntroDone} /> : null;
+}
+
+function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro; onIntroDone?: () => void }) {
   const tasks = useDB((s) => s.tasks);
   const assets = useDB((s) => s.assets);
   const agentTurns = useDB((s) => s.agentTurns);
@@ -116,6 +123,13 @@ function ChatView({ chat }: { chat: Chat }) {
   // 「更多」和右键各一个菜单，锚在点的位置
   const [more, setMore] = useState<TileMenuState | null>(null);
   const [menu, setMenu] = useState<TileMenuState | null>(null);
+
+  // 专家模式：输入框顶上的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
+  const expertSession = useExpertSession({
+    target: { kind: 'chat', id: chat.id },
+    fill: (text) => setFill({ key: Date.now(), task: 'agent', text, params: {}, count: 1 }),
+    disabled: !!active,
+  });
 
   const feed = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLDivElement>(null);
@@ -214,9 +228,20 @@ function ChatView({ chat }: { chat: Chat }) {
     return !!sent;
   };
 
+  // 首页带进来的需求：先过切换器（问完再发），只过一次
+  const introSeen = useRef(false);
+  useEffect(() => {
+    if (!intro || introSeen.current) return;
+    introSeen.current = true;
+    expertSession.guard(intro.text, () => void ask(intro.text, intro.references));
+    onIntroDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intro]);
+
   const submit = (s: PromptBoxSubmit) => {
     // 返回请求的 Promise：输入框等它的时候生成按钮转圈、不能重复提交
-    if (s.task === 'agent') return ask(s.text, s.references);
+    // Agent：需求明显属于别的专家时先出确认卡，选了再发（不用重发）
+    if (s.task === 'agent') return expertSession.guard(s.text, () => void ask(s.text, s.references));
     const input = genTaskInput(s, where);
     if (input) return run(input);
   };
@@ -348,7 +373,8 @@ function ChatView({ chat }: { chat: Chat }) {
             ) : (
               <>
                 {older.loading && <Loading className="tpl-ms__older">加载中</Loading>}
-                {(count === 0 || emptyLeaving) && (
+                {/* 首页带进来、切换器还在问的：先不放初始页，只有输入框位置的确认卡 */}
+                {(count === 0 || emptyLeaving) && !expertSession.asking && (
                   <div className="tpl-ca__empty tpl-ms__empty" data-leaving={count > 0 || undefined}>
                     <Kimo size={160} />
                     <span>今天一起创作点什么？</span>
@@ -360,6 +386,9 @@ function ChatView({ chat }: { chat: Chat }) {
           </div>
         </ScrollArea>
         <div ref={composer} className="tpl-ms__composer">
+          {expertSession.askCard}
+          {/* Agent 等用户回话（问题卡、飞书授权）：卡片换掉输入框，宽度和输入框一样；输入框藏起来不卸载 */}
+          {active && <AgentInterrupt turn={active} />}
           {/* 往上翻了：输入框上面浮一条（玻璃按钮条 44）：有生成中的写进度，点「回到底部」平滑滚下去 */}
           {awayFromBottom && !entering && (
             <ButtonGroup variant="glass" size={44} className="tpl-ms__to-bottom" aria-label="回到底部">
@@ -375,6 +404,9 @@ function ChatView({ chat }: { chat: Chat }) {
             </ButtonGroup>
           )}
           <PromptBox
+            style={expertSession.asking || interruptOf(active) ? { display: 'none' } : undefined}
+            agentControl={expertSession.bar()}
+            agentPlaceholder={expertSession.placeholder}
             key={fill?.key}
             defaultValue={fill?.text}
             defaultTask={fill?.task}
@@ -393,6 +425,7 @@ function ChatView({ chat }: { chat: Chat }) {
             onStop={() => active && stopAgent(active.id)}
           />
         </div>
+        {expertSession.detailDialog}
       </main>
 
       <TileMenus
