@@ -49,7 +49,7 @@ function Admin() {
   const dim = scope.dim;
 
   const [tab, setTab] = useState<Tab>('members');
-  const [list, setListState] = useState<ListState>({ q: '', page: 1, selected: [] });
+  const [list, setListState] = useState<ListState>({ q: '', sort: 'used', page: 1, selected: [] });
   const setList = (patch: Partial<ListState>) => setListState((l) => ({ ...l, ...patch }));
   const [detail, setDetail] = useState<string>();
   // 从用量统计点进成员详情：详情停在同一段时间

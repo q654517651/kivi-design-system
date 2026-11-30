@@ -4,6 +4,7 @@ import { useBalance } from '../../data/db';
 import { confirm } from '../../flows/dialogs';
 import { attempt } from '../../flows/errors';
 import { canManageUnit, deleteMember, DIM_LABEL, logExport, ME, MEMBER_ROLE_LABEL, money, pct, placeIn, placeLabel, roleOfMember, scopeLabel, shareOf, statsOf, useKiwi, type KwAccess, type KwMember, type KwScope, type KwStats } from '../../data/kiwi';
+import { FilterSelect } from '../../parts/kiwi/FilterSelect';
 import { downloadCsv, fmtTime, KwTable, Pager, pageOf, useFitRows, type Column, type LoadStatus } from '../../parts/kiwi/ui';
 import type { QuotaMode } from './QuotaDialog';
 
@@ -15,8 +16,16 @@ import type { QuotaMode } from './QuotaDialog';
   调整权限组负责人也能做：在本组里设别人为组负责人、取消别的组负责人（11-27 定）。自己不能改自己的权限、不能移除自己。
 */
 
+/** 排序（11-30 用户定）：按消耗（本周已用，默认）、按采纳率，都是从高到低 */
+export type MemberSort = 'used' | 'adoption';
+const SORT_OPTIONS: { value: MemberSort; label: string }[] = [
+  { value: 'used', label: '按消耗排序' },
+  { value: 'adoption', label: '按采纳率排序' },
+];
+
 export interface ListState {
   q: string;
+  sort: MemberSort;
   page: number;
   selected: string[];
 }
@@ -64,8 +73,9 @@ export function MembersTab({
     return members
       .filter((m) => !q || m.name.includes(q))
       .map((m) => ({ ...m, s: statsOf(m, balance), w: shareOf(m, dim), unitId: placeIn(m, dim, scope.unitId)?.unitId ?? '' }))
-      .sort((a, b) => b.s.weekUsed - a.s.weekUsed);
-  }, [members, list.q, balance, dim, scope.unitId]);
+      // 采纳率没有数据（新加的人）排最后
+      .sort((a, b) => (list.sort === 'adoption' ? (Number.isNaN(b.adoption) ? -1 : Number.isNaN(a.adoption) ? 1 : b.adoption - a.adoption) : b.s.weekUsed - a.s.weekUsed));
+  }, [members, list.q, list.sort, balance, dim, scope.unitId]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   useEffect(() => {
     if (list.page > pages) setList({ page: pages });
@@ -192,6 +202,7 @@ export function MembersTab({
       ) : (
         <div className="app-kw-toolbar">
           <Input value={list.q} onChange={(e) => setList({ q: e.target.value, page: 1 })} leftIcon="Search" placeholder="搜索姓名" clearable onClear={() => setList({ q: '', page: 1 })} />
+          <FilterSelect label="排序" value={list.sort} options={SORT_OPTIONS} onChange={(sort) => setList({ sort, page: 1 })} />
           <div className="app-kw-toolbar__end">
             <Button size={32} variant="secondary" leftIcon="Download" disabled={status !== 'ready' || !rows.length} onClick={() => exportRows(rows, '当前筛选')}>
               导出
