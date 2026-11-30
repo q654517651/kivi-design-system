@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Dialog, Icon, TabItem, Tabs, toast } from '@kivi';
-import { AmountPicker } from '../../parts/kiwi/AmountPicker';
+import { AmountPicker, TEMP_PRESETS } from '../../parts/kiwi/AmountPicker';
 import { applyQuota, kiwi, previewQuota, statsOf, useKiwi, type KwScope, type QuotaOp, type QuotaResult } from '../../data/kiwi';
 import { handleError } from '../../flows/errors';
 
@@ -8,7 +8,7 @@ import { handleError } from '../../flows/errors';
   调额度（11-27 原型），单人和批量共用一个弹窗，三步：填写 → 二次确认 → 结果。
   - limit：调整周上限（填调整后的值）。单人、批量都有
   - add：批量增加额度，选周额度（在周上限上加）还是临时额度（单独入账）
-  - temp：增加临时额度（11-30 用户定：只能加不能减，数量只能在快捷项里选、不能自定义，标约合美元）
+  - temp：增加临时额度（11-30 用户定：只能加不能减，数量下拉选 3,000 / 5,000 / 7,000 / 10,000、不能自定义，标约合美元）
   不合法（周剩余或临时额度会小于 0）的人在填写和确认里都标红，有一个不合法就不能提交。
   批量提交后逐人出结果，失败的能单独重试，成功的不会再做一遍。单人成功直接 Toast 关掉。
 */
@@ -111,13 +111,13 @@ export function QuotaDialog({ mode, memberIds, scope, onClose }: { mode: QuotaMo
         )}
         <div className="app-kw-form__field">
           <span>{mode === 'limit' ? '调整后的周上限' : '数量'}</span>
-          {/* 临时额度只能选快捷项，标约合美元（11-30 用户定） */}
+          {/* 临时额度是下拉，只能选、不能自定义，标约合美元（11-30 用户定） */}
           <AmountPicker
             value={value}
             onChange={setValue}
             placeholder={mode === 'limit' ? '调整后的周上限' : '正整数'}
             custom={!isTemp}
-            showUsd={isTemp}
+            presets={isTemp ? TEMP_PRESETS : undefined}
           />
           {value !== '' && !valid && <span className="app-kw-form__error">请填{mode === 'limit' ? '不小于 0 的整数' : '正整数'}</span>}
           {invalid.length > 0 && <span className="app-kw-form__error">{batch ? `${invalid.length} 人${invalid[0].error}（${invalid.map((p) => p.m.name).join('、')}）` : invalid[0].error}</span>}
