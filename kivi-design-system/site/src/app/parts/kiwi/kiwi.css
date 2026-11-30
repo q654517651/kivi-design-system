@@ -500,7 +500,6 @@
   --kw-series-6: #0ca30c;
   --kw-series-7: #9085e9;
   --kw-series-8: #e66767;
-  --kw-series-other: #6e6f73;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   margin-top: var(--spacing-16);
@@ -566,6 +565,7 @@
   height: 100%;
 }
 
+/* 柱子外面 Popover 的壳：和柱子一样平分宽度 */
 .app-kw-usage__tip {
   display: flex;
   flex: 1;

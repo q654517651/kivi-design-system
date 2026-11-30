@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Icon, Tooltip } from '@kivi';
+import { Icon, Popover } from '@kivi';
 import { KIWI_USD, modelInfo, money, pct, type KwRecord } from '../../data/kiwi';
 import { dayStart, weekStart } from '../../data/kiwi';
 import { fmtTime } from './ui';
@@ -7,16 +7,15 @@ import { fmtTime } from './ui';
 /*
   消耗趋势（11-27 用户给的参考：按模型堆叠的柱状图 + 右边模型图例，悬停图例高亮那个模型）。成员详情和用量统计共用。
   - 左：每根柱子是一天（31 天以内）或一周（更长，周一开始），按模型分段堆起来；纵轴是预估花费（美元），横向细网格线
-  - 右：模型列表（色点 + 名字 + 花费 + 占比），最多 8 个，剩下的并成「其他」
+  - 右：模型列表（色点 + 名字 + 花费 + 占比），用了几个模型列几个，不并「其他」（11-30 用户定：实际没那么多模型）
   - 悬停右边某个模型：左边只亮这个模型的段，别的变暗；悬停柱子出当天明细
   颜色：深色分类色板 8 色（dataviz 参考色板的深色一档，在卡片底色 #1d1e20 上跑过校验：CVD、正常视觉、对比度都过），
-  按这段时间的花费从高到低排给模型，「其他」灰色。变量在 kiwi.css 的 --kw-series-n。
+  按这段时间的花费从高到低排给模型；超过 8 个时颜色从头再用一轮（靠悬停图例区分）。变量在 kiwi.css 的 --kw-series-n。
 */
 
 const DAY = 86_400_000;
 const WEEK = 7 * DAY;
-const SERIES_MAX = 8;
-const OTHER = '__other';
+const SERIES_COLORS = 8;
 const md = (t: number) => `${new Date(t).getMonth() + 1}/${new Date(t).getDate()}`;
 
 interface Series {
@@ -42,15 +41,11 @@ export function UsageChart({ spend, from, to }: { spend: KwRecord[]; from: numbe
   const byWeek = end - from > 31 * DAY;
 
   const { series, buckets, max } = useMemo(() => {
-    // 模型按花费排，前 8 个单独一种颜色，剩下的并成「其他」
+    // 模型按花费排，有几个列几个
     const totals = new Map<string, number>();
     for (const r of spend) if (r.amount < 0 && r.model) totals.set(r.model, (totals.get(r.model) ?? 0) - r.amount);
     const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-    const top = ranked.slice(0, SERIES_MAX);
-    const rest = ranked.slice(SERIES_MAX);
-    const series: Series[] = top.map(([model, value], i) => ({ key: model, label: modelInfo(model).label, icon: modelInfo(model).icon, value, color: `var(--kw-series-${i + 1})` }));
-    if (rest.length) series.push({ key: OTHER, label: `其他 ${rest.length} 个模型`, value: rest.reduce((a, [, v]) => a + v, 0), color: 'var(--kw-series-other)' });
-    const keyOf = (model: string) => (top.some(([m]) => m === model) ? model : OTHER);
+    const series: Series[] = ranked.map(([model, value], i) => ({ key: model, label: modelInfo(model).label, icon: modelInfo(model).icon, value, color: `var(--kw-series-${(i % SERIES_COLORS) + 1})` }));
 
     // 一天或一周一根柱子
     const starts: number[] = [];
@@ -61,7 +56,7 @@ export function UsageChart({ spend, from, to }: { spend: KwRecord[]; from: numbe
       if (r.amount >= 0 || !r.model) continue;
       const b = [...buckets].reverse().find((x) => r.at >= x.start);
       if (!b) continue;
-      const k = keyOf(r.model);
+      const k = r.model;
       b.values.set(k, (b.values.get(k) ?? 0) - r.amount);
       b.total -= r.amount;
     }
@@ -96,14 +91,14 @@ export function UsageChart({ spend, from, to }: { spend: KwRecord[]; from: numbe
             </div>
             <div className="app-kw-usage__bars">
               {buckets.map((b) => (
-                <Tooltip
+                // 多行明细用 Popover（提示类）：Tooltip 只放一行工具名，多行会撑破（11-30 修）
+                <Popover
                   key={b.start}
                   className="app-kw-usage__tip"
+                  placement="top"
+                  title={`${byWeek ? `${fmtTime(b.start, false)} 这周` : fmtTime(b.start, false)} · ${money(b.total * KIWI_USD)}`}
                   content={
                     <span className="app-kw-usage__tip-body">
-                      <strong>
-                        {byWeek ? `${fmtTime(b.start, false)} 这周` : fmtTime(b.start, false)} · {money(b.total * KIWI_USD)}
-                      </strong>
                       {series
                         .filter((s) => b.values.get(s.key))
                         .map((s) => (
@@ -124,7 +119,7 @@ export function UsageChart({ spend, from, to }: { spend: KwRecord[]; from: numbe
                       })}
                     </span>
                   </span>
-                </Tooltip>
+                </Popover>
               ))}
             </div>
           </div>
