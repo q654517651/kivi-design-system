@@ -10,7 +10,7 @@ import { Stats, useLoad } from '../../parts/kiwi/ui';
 import { CreateGroupDialog, RenameGroupDialog } from './GroupDialogs';
 import { GroupSide } from './GroupSide';
 import { MemberDetail } from './MemberDetail';
-import { AddMemberDialog, MoveMemberDialog, ProjectsDialog, RoleDialog } from './MemberDialogs';
+import { AddMemberDialog, MoveMemberDialog, RoleDialog } from './MemberDialogs';
 import { MembersTab, type ListState } from './MembersTab';
 import { QuotaDialog, type QuotaMode } from './QuotaDialog';
 import { LogsTab } from './RecordsTabs';
@@ -62,7 +62,6 @@ function Admin() {
   const [moving, setMoving] = useState<string[]>([]);
   const [creating, setCreating] = useState<string>();
   const [roleOf, setRoleOf] = useState<{ memberId: string; unitId: string }>();
-  const [projectsOf, setProjectsOf] = useState<string>();
   const [renaming, setRenaming] = useState<KwGroup>();
   const load = useLoad([role, scope.dim, scope.unitId, scope.groupId, tab, range[0], range[1]]);
 
@@ -210,7 +209,6 @@ function Admin() {
                       onAdd={() => setAdding(true)}
                       onMove={setMoving}
                       onRole={(memberId, unitId) => setRoleOf({ memberId, unitId })}
-                      onProjects={setProjectsOf}
                     />
                     </>
                   )}
@@ -241,9 +239,8 @@ function Admin() {
       <QuotaDialog mode={quota?.mode ?? null} memberIds={quota?.ids ?? []} scope={scope} onClose={() => setQuota(null)} />
       <AddMemberDialog open={adding} scope={scope} access={access} onClose={() => setAdding(false)} />
       <MoveMemberDialog memberIds={moving} scope={scope} groups={unitGroups} onDone={() => setList({ selected: [] })} onClose={() => setMoving([])} />
-      <ProjectsDialog memberId={projectsOf} onClose={() => setProjectsOf(undefined)} />
       <CreateGroupDialog unitId={creating} onCreated={(id) => creating && choose({ dim, unitId: creating, groupId: id })} onClose={() => setCreating(undefined)} />
-      <RoleDialog memberId={roleOf?.memberId} unitId={roleOf?.unitId} access={access} onClose={() => setRoleOf(undefined)} />
+      <RoleDialog memberId={roleOf?.memberId} unitId={roleOf?.unitId} onClose={() => setRoleOf(undefined)} />
       <RenameGroupDialog group={renaming} onClose={() => setRenaming(undefined)} />
     </>
   );

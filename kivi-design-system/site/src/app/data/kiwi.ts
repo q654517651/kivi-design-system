@@ -7,9 +7,9 @@ import { createStore, uid, useStore } from './store';
 
 /*
   猕猴桃管理（11-27 原型）的假后端：部门、项目、组、成员、操作日志，存本机。
-  11-30 用户定：两个维度，部门（部门 → 组）和项目（业务线 → 项目分组，可以不分），都只有两层；
-  额度挂在人身上（一人一份），两个维度看到的是同一个数；人最多在 2 个项目，分摊 100% 或各 50%。
-  只要是管理员都能调额度、加人移人、标项目。页面只读这里、调这里的动作；所有改动都写操作日志。
+  11-30 用户定：两个维度。部门：部门 → 子分组（两层，可以自定义建）；项目：只有一层，从 KIVI 项目列表来，
+  成员由 KIVI 自动同步、面板里不能加人移人。额度挂在人身上（一人一份），两个维度看到的是同一个数；
+  人最多在 2 个项目，分摊 100% 或各 50%。只要是管理员都能调额度；部门 / 项目负责人只在 KIVI 管理后台指定。页面只读这里、调这里的动作；所有改动都写操作日志。
   「我」的余额就是右上角那个余额（db.balance）：先扣临时额度、再扣周额度（11-30 用户定），
   「我」的本周已用 = 周上限 + 临时额度 − 余额，给「我」加额度时余额跟着加。
 */
@@ -17,7 +17,7 @@ import { createStore, uid, useStore } from './store';
 export * from './kiwi-seed';
 export type * from './kiwi-types';
 
-export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 5, init: seedKiwi });
+export const kiwi = createStore<KwState>({ key: 'kivi-app-kiwi', version: 6, init: seedKiwi });
 export const useKiwi = <S,>(selector: (s: KwState) => S) => useStore(kiwi, selector);
 
 /** 当前操作人（演示里就是「我」） */
@@ -33,10 +33,10 @@ export const ROLE_LABEL: Record<KwRole, string> = {
   'unit-admin': '部门 / 项目负责人',
   'super-admin': '超级管理员',
 };
-/** 演示身份对应的节点：都演示兼任两个维度。组负责人 = UI 设计组 + 短剧 · 内容制作，部门 / 项目负责人 = 设计部 + 短剧 */
+/** 演示身份对应的节点：组负责人 = UI 设计组（只管一个组，没有侧栏）；部门 / 项目负责人 = 设计部 + 短剧（演示兼任两个维度） */
 const ROLE_NODES: Record<KwRole, string[]> = {
   user: [],
-  'group-admin': ['og-ui', 'pg-make'],
+  'group-admin': ['og-ui'],
   'unit-admin': ['ou-design', 'pu-drama'],
   'super-admin': [],
 };
@@ -258,43 +258,8 @@ export async function removeMember(id: string) {
   });
 }
 
-/** 人最多在几个项目 */
+/** 人最多在几个项目（项目成员由 KIVI 自动同步，面板里不能改，11-30 用户定） */
 export const MAX_PROJECTS = 2;
-
-/** 调整项目（两个维度的管理员都能改）：0–2 个，每个项目里可以选一个分组；分摊跟着变 */
-export async function setProjects(id: string, projects: KwPlace[]) {
-  return request(() => {
-    const m = memberOf(id);
-    if (!m) return;
-    if (projects.length > MAX_PROJECTS) throw new ApiError('server', `一个人最多在 ${MAX_PROJECTS} 个项目`);
-    if (new Set(projects.map((p) => p.unitId)).size < projects.length) throw new ApiError('server', '同一个项目选了两次');
-    const before = m.projects.map((p) => placeLabel(p)).join('、') || '无';
-    const after = projects.map((p) => placeLabel(p)).join('、') || '无';
-    if (before === after) return;
-    const left = m.projects.filter((p) => !projects.some((x) => x.unitId === p.unitId && x.groupId === p.groupId));
-    kiwi.set((s) => ({ ...dropAdmin(s, id, left.flatMap((p) => [p.groupId, ...(projects.some((x) => x.unitId === p.unitId) ? [] : [p.unitId])])), members: s.members.map((x) => (x.id === id ? { ...x, projects } : x)) }));
-    log({ action: '调整项目', target: m.name, before, after, scope: scopeText('org', m.org) });
-  });
-}
-
-/** 项目维度添加成员：从已在 KIVI 管理里的人里选，已经在 2 个项目的不能再加 */
-export async function addToProject(id: string, place: KwPlace) {
-  const m = memberOf(id);
-  if (!m) return;
-  if (m.projects.some((p) => p.unitId === place.unitId)) throw new ApiError('server', `${m.name} 已在这个项目`);
-  if (m.projects.length >= MAX_PROJECTS) throw new ApiError('server', `${m.name} 已在 ${MAX_PROJECTS} 个项目`);
-  return setProjects(id, [...m.projects, place]);
-}
-
-/** 项目维度移出：只是不在这个项目了，分摊回到另一个项目 100% */
-export async function removeFromProject(id: string, unitId: string) {
-  const m = memberOf(id);
-  if (!m) return;
-  return setProjects(
-    id,
-    m.projects.filter((p) => p.unitId !== unitId),
-  );
-}
 
 /** 调整分组：同一个部门 / 项目里换组（groupId 空 = 不在组里）。之前的消耗按原来的组算，不回溯。可以一次调几个人 */
 export async function moveMembers(ids: string[], dim: KwDim, unitId: string, groupId: string | undefined) {

@@ -6,7 +6,7 @@
  */
 export type KwRole = 'user' | 'group-admin' | 'unit-admin' | 'super-admin';
 
-/** 两个维度：部门（部门 → 组，飞书读入 + 手动改）、项目（实际业务线 → 项目分组，可以不分组） */
+/** 两个维度：部门（部门 → 子分组，飞书读入 + 手动改）、项目（KIVI 项目列表，没有子分组，成员自动同步） */
 export type KwDim = 'org' | 'project';
 
 /** 第一层：部门或项目 */
@@ -18,7 +18,7 @@ export interface KwUnit {
   adminIds: string[];
 }
 
-/** 第二层：部门里的组 / 项目里的分组。只有两层，不能再往下分 */
+/** 第二层：部门里的子分组（项目没有）。只有两层，不能再往下分 */
 export interface KwGroup {
   id: string;
   unitId: string;
@@ -38,7 +38,7 @@ export interface KwMember {
   name: string;
   /** 部门：一个部门 */
   org: KwPlace;
-  /** 项目：0–2 个。1 个 = 分摊 100%，2 个 = 各 50%（11-30 用户定，没有别的值） */
+  /** 项目：0–2 个，KIVI 自动同步。1 个 = 分摊 100%，2 个 = 各 50%（11-30 用户定，没有别的值） */
   projects: KwPlace[];
   /** 周上限：挂在人身上，每周一 00:00 发放、重置 */
   weeklyLimit: number;

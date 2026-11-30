@@ -110,7 +110,7 @@ export function recordsOf(member: KwMember, from: number, to: number, now = Date
 
 // ---------- 种子 ----------
 
-/** 部门：部门 → 组（飞书读入的样子）；项目：业务线 → 项目分组（短剧分了，别的没分） */
+/** 部门：部门 → 子分组（飞书读入的样子，可以手动建）；项目：只有一层，从 KIVI 项目列表来，没有子分组 */
 const UNITS: Omit<KwUnit, 'adminIds'>[] = [
   { id: 'ou-design', dim: 'org', name: '设计部' },
   { id: 'ou-product', dim: 'org', name: '产品部' },
@@ -122,7 +122,7 @@ const UNITS: Omit<KwUnit, 'adminIds'>[] = [
   { id: 'pu-game', dim: 'project', name: '游戏美术' },
 ];
 
-/** 每组几个人（项目分组不在这里，人是按项目分进去的） */
+/** 部门下的子分组，每组几个人（项目没有子分组） */
 const GROUPS: (Omit<KwGroup, 'adminIds'> & { size?: number })[] = [
   { id: 'og-ui', unitId: 'ou-design', name: 'UI 设计组', size: 10 },
   { id: 'og-gift', unitId: 'ou-design', name: '礼物设计组', size: 7 },
@@ -133,8 +133,6 @@ const GROUPS: (Omit<KwGroup, 'adminIds'> & { size?: number })[] = [
   { id: 'og-be', unitId: 'ou-tech', name: '后端组', size: 6 },
   { id: 'og-concept', unitId: 'ou-art', name: '原画组', size: 9 },
   { id: 'og-3d', unitId: 'ou-art', name: '3D 组', size: 6 },
-  { id: 'pg-make', unitId: 'pu-drama', name: '内容制作' },
-  { id: 'pg-publish', unitId: 'pu-drama', name: '内容发行' },
 ];
 
 /** 各部门常去的项目（随机分人用） */
@@ -160,15 +158,15 @@ export function seedKiwi(): KwState {
       }
     }
   };
-  /** 项目里的位置：短剧要分到制作或发行 */
-  const place = (unitId: string): KwPlace => (unitId === 'pu-drama' ? { unitId, groupId: r() < 0.6 ? 'pg-make' : 'pg-publish' } : { unitId });
+  /** 项目里没有子分组（11-30 用户定），成员由 KIVI 自动同步 */
+  const place = (unitId: string): KwPlace => ({ unitId });
   const members: KwMember[] = [];
-  // 「我」：设计部 · UI 设计组；在短剧（内容制作）和 KIVI 平台两个项目，各分摊 50%
+  // 「我」：设计部 · UI 设计组；在短剧和 KIVI 平台两个项目，各分摊 50%
   members.push({
     id: ME,
     name: 'KIVI',
     org: { unitId: 'ou-design', groupId: 'og-ui' },
-    projects: [{ unitId: 'pu-drama', groupId: 'pg-make' }, { unitId: 'pu-kivi' }],
+    projects: [{ unitId: 'pu-drama' }, { unitId: 'pu-kivi' }],
     weeklyLimit: 3000,
     tempLeft: 500,
     // 先扣临时额度：这 500 是本周已经从周额度用掉 1500 之后才加的，所以还剩着
@@ -199,7 +197,7 @@ export function seedKiwi(): KwState {
       });
     }
   }
-  // 负责人：每个部门、每个组、每个项目、每个项目分组各一个（「我」当哪个由演示开关的身份决定，不写在这里）
+  // 负责人：每个部门、每个组、每个项目各一个（「我」当哪个由演示开关的身份决定，不写在这里）
   const inUnit = (u: Omit<KwUnit, 'adminIds'>) => members.filter((m) => m.id !== ME && (u.dim === 'org' ? m.org.unitId === u.id : m.projects.some((p) => p.unitId === u.id)));
   const inGroup = (g: Omit<KwGroup, 'adminIds'>) => members.filter((m) => m.id !== ME && (m.org.groupId === g.id || m.projects.some((p) => p.groupId === g.id)));
   const units: KwUnit[] = UNITS.map((u) => ({ ...u, adminIds: inUnit(u).slice(-1).map((m) => m.id) }));
@@ -210,7 +208,6 @@ export function seedKiwi(): KwState {
   const logs: KwLog[] = [
     { action: '增加临时额度', target: byName(8).name, before: '0', after: '10000', hours: 50 },
     { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72 },
-    { action: '调整项目', target: byName(3).name, before: '短剧', after: '短剧、KIVI 平台', hours: 96 },
     { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
     { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },
     { action: '移除成员', target: '吴子轩', before: 'UI 设计组', after: '', hours: 160 },

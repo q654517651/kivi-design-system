@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Avatar, Button, Dropdown, IconButton, Input, Menu, MenuItem, Tag, toast } from '@kivi';
 import { useBalance } from '../../data/db';
-import { canManageUnit, DIM_LABEL, logExport, ME, MEMBER_ROLE_LABEL, money, pct, placeIn, placeLabel, removeFromProject, removeMember, roleOfMember, scopeLabel, shareOf, statsOf, useKiwi, type KwAccess, type KwMember, type KwScope, type KwStats } from '../../data/kiwi';
+import { canManageUnit, DIM_LABEL, logExport, ME, MEMBER_ROLE_LABEL, money, pct, placeIn, placeLabel, removeMember, roleOfMember, scopeLabel, shareOf, statsOf, useKiwi, type KwAccess, type KwMember, type KwScope, type KwStats } from '../../data/kiwi';
 import { confirm } from '../../flows/dialogs';
 import { attempt } from '../../flows/errors';
 import { downloadCsv, fmtTime, KwTable, Pager, pageOf, useFitRows, type Column, type LoadStatus } from '../../parts/kiwi/ui';
@@ -10,8 +10,8 @@ import type { QuotaMode } from './QuotaDialog';
 /*
   成员与额度：搜索、分页（看哪个部门 / 项目 / 组在左栏选）；勾选后出批量操作栏（只对勾了的人生效，筛选不会隐式选中别人）。
   点一行进成员详情，返回时筛选、页码、勾选都还在（状态在 UsagePage 里）。
-  「⋯」：调整周上限、调整临时额度、调整分组（这个部门 / 项目分了组、我能管整块时）、调整项目、调整权限、移除。
-  11-30 用户定：只要是管理员都能调额度、标项目（一人最多 2 个）；额度是人身上的，项目维度只把消耗、花费按分摊算。
+  「⋯」：调整周上限、调整临时额度；部门维度还有调整子分组（能管整个部门时）、调整权限、移出部门。
+  11-30 用户定：只要是管理员都能调额度；项目成员由 KIVI 自动同步，项目维度只看和调额度，消耗、花费按分摊算。
   调整权限组负责人也能做：在本组里设别人为组负责人、取消别的组负责人（11-27 定）。自己不能改自己的权限、不能移除自己。
 */
 
@@ -36,7 +36,6 @@ export function MembersTab({
   onAdd,
   onMove,
   onRole,
-  onProjects,
 }: {
   scope: KwScope;
   /** 范围里的全部成员 */
@@ -53,8 +52,6 @@ export function MembersTab({
   onMove: (ids: string[]) => void;
   /** 调整权限：在这个部门 / 项目里 */
   onRole: (memberId: string, unitId: string) => void;
-  /** 调整项目 */
-  onProjects: (memberId: string) => void;
 }) {
   const balance = useBalance();
   const state = useKiwi((s) => s);
@@ -81,30 +78,19 @@ export function MembersTab({
   const unitName = (id: string) => state.units.find((u) => u.id === id)?.name ?? '';
   const projectsText = (m: KwMember) => m.projects.map((p) => placeLabel(p, state)).join('、');
 
+  // 移出只在部门维度：项目成员由 KIVI 自动同步，面板里不能移（11-30 用户定）
   const remove = (m: Row) =>
-    dim === 'org'
-      ? confirm({
-          title: `把 ${m.name} 移出「${unitName(m.org.unitId)}」？`,
-          description: '只是不在这个部门了，不删除 KIVI 账号；他的历史消耗和操作日志都保留，所在的项目也一起移出。',
-          confirmText: '移出',
-          onConfirm: async () => {
-            const ok = await attempt(() => removeMember(m.id).then(() => true));
-            if (!ok) throw new Error('remove failed');
-            setList({ selected: list.selected.filter((x) => x !== m.id) });
-            toast.success(`已移出 ${m.name}`);
-          },
-        })
-      : confirm({
-          title: `把 ${m.name} 移出「${unitName(m.unitId)}」？`,
-          description: m.projects.length > 1 ? '移出后他的消耗 100% 算到另一个项目。历史消耗和操作日志都保留。' : '移出后他不在任何项目里，消耗不再分摊到项目。历史消耗和操作日志都保留。',
-          confirmText: '移出',
-          onConfirm: async () => {
-            const ok = await attempt(() => removeFromProject(m.id, m.unitId).then(() => true));
-            if (!ok) throw new Error('remove failed');
-            setList({ selected: list.selected.filter((x) => x !== m.id) });
-            toast.success(`已把 ${m.name} 移出「${unitName(m.unitId)}」`);
-          },
-        });
+    confirm({
+      title: `把 ${m.name} 移出「${unitName(m.org.unitId)}」？`,
+      description: '只是不在这个部门了，不删除 KIVI 账号；他的历史消耗和操作日志都保留。',
+      confirmText: '移出',
+      onConfirm: async () => {
+        const ok = await attempt(() => removeMember(m.id).then(() => true));
+        if (!ok) throw new Error('remove failed');
+        setList({ selected: list.selected.filter((x) => x !== m.id) });
+        toast.success(`已移出 ${m.name}`);
+      },
+    });
 
   const exportRows = (target: Row[], what: string) => {
     const now = Date.now();
@@ -144,7 +130,6 @@ export function MembersTab({
         ]
       : [
           ...(scope.unitId ? [] : [{ key: 'projects', title: '项目', width: 160, render: (m: Row) => projectsText(m) }]),
-          ...(scope.unitId && !scope.groupId && unitHasGroups(scope.unitId) ? [{ key: 'group', title: '分组', width: 112, render: (m: Row) => groupName(placeIn(m, dim, scope.unitId)?.groupId) }] : []),
           { key: 'org', title: '部门 · 组', width: 160, render: (m: Row) => placeLabel(m.org, state) },
           { key: 'share', title: '分摊', width: 72, align: 'right' as const, render: (m: Row) => `${Math.round(m.w * 100)}%` },
         ]),
@@ -167,13 +152,13 @@ export function MembersTab({
             <Menu>
               <MenuItem onClick={() => onQuota('limit', [m.id])}>调整周上限</MenuItem>
               <MenuItem onClick={() => onQuota('temp', [m.id])}>调整临时额度</MenuItem>
-              {canMove(m.unitId) && <MenuItem onClick={() => onMove([m.id])}>调整分组</MenuItem>}
-              <MenuItem onClick={() => onProjects(m.id)}>调整项目</MenuItem>
+              {/* 项目维度只看和调额度：成员自动同步、没有子分组、项目负责人在后台指定 */}
+              {dim === 'org' && canMove(m.unitId) && <MenuItem onClick={() => onMove([m.id])}>调整子分组</MenuItem>}
               {/* 自己不能改自己的权限、不能把自己移出（不然自己就管不了了） */}
-              {m.id !== ME && <MenuItem onClick={() => onRole(m.id, m.unitId)}>调整权限</MenuItem>}
-              {m.id !== ME && (
+              {dim === 'org' && m.id !== ME && <MenuItem onClick={() => onRole(m.id, m.unitId)}>调整权限</MenuItem>}
+              {dim === 'org' && m.id !== ME && (
                 <MenuItem variant="danger" onClick={() => void remove(m)}>
-                  {dim === 'org' ? '移出部门' : '移出项目'}
+                  移出部门
                 </MenuItem>
               )}
             </Menu>
@@ -194,9 +179,9 @@ export function MembersTab({
           <Button size={28} variant="secondary" onClick={() => onQuota('add', selected)}>
             批量增加额度
           </Button>
-          {scope.unitId && canMove(scope.unitId) && (
+          {dim === 'org' && scope.unitId && canMove(scope.unitId) && (
             <Button size={28} variant="secondary" onClick={() => onMove(selected)}>
-              移到分组
+              移到子分组
             </Button>
           )}
           <Button size={28} variant="secondary" onClick={() => exportRows(rows.filter((r) => selected.includes(r.id)), '勾选的成员')}>
@@ -213,9 +198,11 @@ export function MembersTab({
             <Button size={32} variant="secondary" leftIcon="Download" disabled={status !== 'ready' || !rows.length} onClick={() => exportRows(rows, '当前筛选')}>
               导出
             </Button>
-            <Button size={32} variant="primary" leftIcon="AddSmall" onClick={onAdd}>
-              添加成员
-            </Button>
+            {dim === 'org' && (
+              <Button size={32} variant="primary" leftIcon="AddSmall" onClick={onAdd}>
+                添加成员
+              </Button>
+            )}
           </div>
         </div>
       )}

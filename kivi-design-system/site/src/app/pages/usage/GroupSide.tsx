@@ -7,8 +7,9 @@ import { canManageUnit, DIM_LABEL, type KwAccess, type KwDim, type KwGroup, type
   - 顶上 Logo，点了回 KIVI。
   - 两个维度都有管理身份的人（超管、兼任的）Logo 下面切「部门 / 项目」；只有一边的不出。
   - 超管第一项「全部部门 / 全部项目」。
-  - 下面每个部门 / 项目一段：标题点了展开收起；第一项「整个部门 / 整个项目」，下面是组。能管整块的，标题右边「+」新建分组、组悬停出「⋯」重命名 / 删除；
-    只管某个组的，只列自己的组。项目可以不分组，就只有「整个项目」一项。
+  - 部门：每个部门一段，标题点了展开收起；第一项「整个部门」，下面是子分组。能管整个部门的，标题右边「+」新建子分组、子分组悬停出「⋯」重命名 / 删除；
+    只管某个子分组的，只列自己的组。
+  - 项目：没有子分组（11-30 用户定），一段「项目」直接列自己负责的项目，没有新建和「⋯」。
   - 条目用导航那种图标（20，不带方框；11-27 用户定）。条目必须带图标：侧栏菜单里不带的会被当成「更多」（12 号灰字、悬停没底色）。
   只管一个组的人没有这一栏。
 */
@@ -82,7 +83,24 @@ export function GroupSide({ access, dim, onDimChange, units, groups, scope, onSe
                 <div className="tpl-ms__gap" />
               </>
             )}
-            {shown.map((u, i) => {
+            {dim === 'project' && shown.length > 0 && (
+              <MenuLabel
+                collapsible
+                defaultExpanded
+                items={
+                  <>
+                    {shown.map((u) => (
+                      <MenuItem key={u.id} icon="Folder" selected={is(u.id, undefined)} onClick={() => onSelect({ dim, unitId: u.id })}>
+                        {u.name}
+                      </MenuItem>
+                    ))}
+                  </>
+                }
+              >
+                项目
+              </MenuLabel>
+            )}
+            {dim === 'org' && shown.map((u, i) => {
               const manage = canManageUnit(access, u.id);
               const list = groups.filter((g) => g.unitId === u.id && (manage || access.groups.includes(g.id)));
               return (
@@ -91,12 +109,12 @@ export function GroupSide({ access, dim, onDimChange, units, groups, scope, onSe
                   <MenuLabel
                     collapsible
                     defaultExpanded
-                    action={manage ? <IconButton icon="Add" label="新建分组" size={28} variant="ghost-muted" onClick={() => onCreate(u.id)} /> : undefined}
+                    action={manage ? <IconButton icon="Add" label="新建子分组" size={28} variant="ghost-muted" onClick={() => onCreate(u.id)} /> : undefined}
                     items={
                       <>
                         {manage && (
                           <MenuItem icon="UserGroup" selected={is(u.id, undefined)} onClick={() => onSelect({ dim, unitId: u.id })}>
-                            {dim === 'org' ? '整个部门' : '整个项目'}
+                            整个部门
                           </MenuItem>
                         )}
                         {list.map((g) => groupItem(g, manage))}
