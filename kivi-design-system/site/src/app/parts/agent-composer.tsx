@@ -1,5 +1,5 @@
-import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type Ref } from 'react';
-import { AttachmentStrip, DropOverlay, Dropdown, Menu, MenuItem, UPLOAD_SPECS, referenceTypeOf, GenModelPicker, IconButton, MentionChip, insertChip as insertChipAt, PromptInput, SendButton, SkillPicker, placeholderImageSrc, toast, type AttachmentItem, type IconName, type PlaceholderImageName } from '@kivi';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import { AttachmentStrip, DropOverlay, Dropdown, Menu, MenuItem, UPLOAD_SPECS, referenceTypeOf, GenModelPicker, IconButton, MentionChip, insertChip as insertChipAt, PromptInput, SendButton, Select, SkillPicker, placeholderImageSrc, toast, type AttachmentItem, type IconName, type PlaceholderImageName } from '@kivi';
 import { checkFiles, rejectMessage, useControllable, useFileDrop, usePasteFiles } from '@kivi/hooks';
 import { SKILL_CATEGORIES, SKILL_ITEMS } from '../../docs/business/skill-data';
 import { MemoryManager } from './memory';
@@ -44,6 +44,12 @@ export interface AgentComposerProps {
   placement?: 'top-start' | 'bottom-start';
   /** 点发送（有字时）。不传就只能看 */
   onSend?: (message: AgentComposerMessage) => void;
+  /** 工具条里「+」右边的控件：专家条（ExpertBar） */
+  control?: ReactNode;
+  /** 占位文字，默认「描述任何你想要生成的内容」；邀请了专家换成「告诉 XX 你想做什么，可以上传参考」 */
+  placeholder?: string;
+  /** 把这句话填进输入框（专家详情里点示例提问，不发送），key 变了才填 */
+  fill?: { text: string; key: number };
   /** 拿到 AgentComposerHandle：往输入框插标签、直接发一条 */
   handleRef?: Ref<AgentComposerHandle>;
   className?: string;
@@ -59,7 +65,22 @@ const UP = 'top-start' as const;
 const CHAT_MODELS = ['gpt-6.1-sol', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.5', 'gpt-5.4', 'qwen-3.7-max', 'gemini-3.5-flash', 'gemini-3.1-pro', 'claude-opus-4.8'];
 
 /** Agent 输入框：附件条、PromptInput、工具条（添加 / 模型偏好 / 技能 / 手 / 切换对话模型）、发送。拖文件进来盖一层「松手上传」 */
-export function AgentComposer({ attachments: attachmentsProp, defaultAttachments = [], onAttachmentsChange, generating, onStop, skillOpen, skill, placement = UP, onSend, handleRef, className }: AgentComposerProps) {
+export function AgentComposer({
+  attachments: attachmentsProp,
+  defaultAttachments = [],
+  onAttachmentsChange,
+  generating,
+  onStop,
+  skillOpen,
+  skill,
+  placement = UP,
+  onSend,
+  control,
+  placeholder = '描述任何你想要生成的内容',
+  fill,
+  handleRef,
+  className,
+}: AgentComposerProps) {
   const [text, setText] = useState('');
   const [attachments, setAttachmentsRaw] = useControllable(attachmentsProp, defaultAttachments, onAttachmentsChange);
   const latestAttachments = useRef(attachments);
@@ -100,6 +121,16 @@ export function AgentComposer({ attachments: attachmentsProp, defaultAttachments
       );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // 专家详情里点示例提问：这句话换掉输入框里的字（不发送）
+  useEffect(() => {
+    const el = input.current;
+    if (!fill || !el) return;
+    el.textContent = fill.text;
+    el.focus();
+    sync();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fill]);
 
   useImperativeHandle(handleRef, () => ({
     insert: insertChip,
@@ -161,7 +192,7 @@ export function AgentComposer({ attachments: attachmentsProp, defaultAttachments
       <PromptInput
         ref={input}
         className="tpl-cv__input"
-        placeholder="描述任何你想要生成的内容"
+        placeholder={placeholder}
         onInput={sync}
         // 回车发送，Shift + 回车换行；输入法选字时不算
         onKeyDown={(e) => {
@@ -211,8 +242,20 @@ export function AgentComposer({ attachments: attachmentsProp, defaultAttachments
           </Dropdown>
           {/* 记忆管理：照线上放在手和切换对话模型之间 */}
           <MemoryManager />
-          {/* 切换对话用的大模型：内部测试用的隐藏功能，单选列表，当前项选中底色 */}
-          <Dropdown placement={placement} haspopup="listbox" trigger={<IconButton icon="Openai" label={`对话模型：${chatModel}`} variant="ghost" />}>
+          {/* 专家：放在这一排最后（11-26 用户定，原来在「+」右边） */}
+          {control}
+        </div>
+        <div>
+          {/* 切换对话用的大模型（内部测试用的隐藏功能）：跟着发送按钮放右边，无底 Select 直接写当前模型名（11-25 用户定，原来是 OpenAI 图标按钮）；单选列表，当前项选中底色 */}
+          <Dropdown
+            placement={placement === UP ? 'top-end' : 'bottom-end'}
+            haspopup="listbox"
+            trigger={
+              <Select variant="plain" aria-label="对话模型">
+                {chatModel}
+              </Select>
+            }
+          >
             <Menu role="listbox" aria-label="对话模型">
               {CHAT_MODELS.map((m) => (
                 <MenuItem key={m} selected={chatModel === m} onClick={() => setChatModel(m)}>
@@ -221,9 +264,9 @@ export function AgentComposer({ attachments: attachmentsProp, defaultAttachments
               ))}
             </Menu>
           </Dropdown>
-        </div>
         {/* 没传 onSend 只能看：有字也发不出去 */}
-        <SendButton disabled={!generating && !text.trim()} generating={generating} onClick={generating ? onStop : send} />
+          <SendButton disabled={!generating && !text.trim()} generating={generating} onClick={generating ? onStop : send} />
+        </div>
       </div>
       <DropOverlay active={dragging} rejected={rejected} />
     </div>

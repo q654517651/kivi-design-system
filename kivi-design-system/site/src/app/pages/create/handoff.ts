@@ -8,7 +8,8 @@ import type { GenFrames, GenParamValues, GenTask, PromptBoxSubmit, ReferenceStac
 /** 输入框整组回填：重新编辑、首页带过来都用它 */
 export interface ComposerFill {
   key: number;
-  task: Exclude<GenTask, 'agent'>;
+  /** 专家详情里点示例提问也走这里（Agent，只有文字） */
+  task: GenTask;
   model?: string;
   refMode?: string;
   text: string;

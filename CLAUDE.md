@@ -27,7 +27,7 @@
   3. 部署时 `pages.yml` 自动找所有 `preview/` 分支，各打一份放在 `网站/功能名/`（打开直接进演示站），演示开关里的「分支」自动多一项，切过去停在同一页；功能分支的本机演示数据分开存（`src/app/preview.ts`）。不用改 `main`、不用发版。某个分支打包失败只跳过它。
   4. 分支要接着改：跟着 `test` 合（`test` → 预览分支），对方的合并请求提到这个分支。
   5. 用户确认 UI 后合进 `test`：先在分支上删掉那两个文件，开合并请求合进 `test`，再删掉 `preview/…` 分支，手动 `gh workflow run pages.yml --ref main` 重新发一次，切换按钮里那一项就没了。
-  - 现在挂着的：`preview/expert-mode`（专家模式，DD 提的，产品的分支）；`preview/expert-mode-ui`（专家模式 UI，11-24 从 expert-mode 拉的，我们自己调 UI 用，产品那边的新改动要合过来）；`preview/onboarding`（用户引导，DD 提的 #26，11-26 从 expert-mode-ui 拉的）。
+  - 现在挂着的：`preview/expert-mode`（专家模式，DD 提的，产品的分支；内容已随专家模式 UI 进了正式版，用户 11-30 定先留着）；`preview/onboarding`（用户引导，DD 提的 #26，11-26 从 expert-mode-ui 拉的）。`preview/expert-mode-ui` 11-30 合进 `test`、随 0.21.0 发布，分支已删。
 - skill 和新 kit 一起正式上线（定 `1.0.0`）；上线前图标仓库要做好。技能改成克隆 `skill` 分支装，不再打包 `.skill`（11-05 定）。
 
 ## 目录
@@ -179,6 +179,7 @@
 - 参考区展开全部（11-23，用户定，照即梦）：3 张起悬停只展开三格（第一张 / 第二张盖「展开全部」/ 添加），点了参考区铺满输入框（格子换行、能跨行拖，右上角只有收起；类型选项卡和清空 11-23 又去掉了，不多占一行），输入框撑高、提示词移下来、卡片飞过去，都要有动效。`ReferenceStack` `showAll`，PromptBox 用 context `setShowAll` 做 FLIP。类型选项卡是我照即梦定的；参考素材按任务各存一份（Agent / 图片 / 视频 / 音频互不带着走，11-23 用户定）。
 - 素材库原型（11-23，用户要看效果，3.14 不做、代码里标了）：创作页右上角余额左边 Folder 图标，点了右侧推出 400 宽一栏；画布左侧工具栏最后一个，点了工具栏右边浮 400 宽玻璃卡（上下让出画布切换和视图工具栏）。内容共用 `app/parts/asset-library/`：生成历史 + 我的文件夹，主站「加入参考」、画布「应用到画布」。侧栏对话第一个是「默认对话」：一直置顶、不能删（11-23 用户定）。
 - 发布时把网站编译打进 skill（双击能看需单文件打包，或 `npm run preview`），10-29 讨论，没定。
+- 专家模式（11-19，产品宋游照飞书《KIVI PRD｜专家模式》提的合并请求，挂在功能分支预览 `preview/expert-mode`；11-23 又改了一轮）：新页「业务组件 · 专家」（`kivi/expert`：ExpertBar、ExpertCard、ExpertDetail、ExpertRecord），PromptBox 加 `agentHeader`、`agentPlaceholder`；演示站创作首页、对话页、画布 Agent 接上（`app/parts/expert-session.tsx`，每段对话的专家和记录在 `app/data/experts.ts`，专家数据在 `docs/business/expert-data.ts`）。11-23 产品定：「无需专家」改「通用专家」（默认，就是现在的 Agent，切换器下也问）；首页卡片改成堆友那样的一行横条（不挡最近更新 / 最近项目）；去掉专家技能增删和「N 项技能」（ExpertSkillPanel 删了）；游戏设计专家去掉；切换卡说明写清原因和两个按钮的结果。样子是照已有组件拼的，Figma 没有。
 
 ## 协作方式
 

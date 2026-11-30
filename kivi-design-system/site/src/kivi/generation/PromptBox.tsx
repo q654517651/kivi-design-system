@@ -7,6 +7,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type HTMLAttributes,
+  type ReactNode,
   type Ref,
 } from 'react';
 import { toast } from '../feedback';
@@ -144,6 +145,10 @@ export interface PromptBoxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
   onPickSkill?: AgentControlsProps['onPickSkill'];
   /** 没输入时的占位文字。不传跟着任务变 */
   placeholder?: string;
+  /** Agent 模式工具条里「Agent」右边的控件：放专家条（ExpertBar）。图片、视频、音频不显示 */
+  agentControl?: ReactNode;
+  /** Agent 模式的占位文字（不传 placeholder 时用）：邀请了专家换成「告诉 XX 你想做什么，可以上传参考」 */
+  agentPlaceholder?: string;
   /** 提示词最高多高，超过就在里面滚动，数字按 px。不传走 PromptInput 的默认（最多 6 行） */
   maxHeight?: number;
   /** 把文件拖进输入框、选文件、粘贴时触发，参数是通过 `accept` 和上传要求（大小、时长、宽高，见 gen-rules 的 UPLOAD_SPECS）检查、也没超过模型参考上限的文件列表。不传就直接加进参考区（首尾帧时图片填空着的格）。拖进来时盖一层 DropOverlay「松手上传」，类型不收的显示「不支持这种文件」、不接收，放下后弹 toast（页面上要放 `<Toaster />`） */
@@ -210,6 +215,8 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(function Pro
     skillCategories,
     onPickSkill,
     placeholder,
+    agentControl,
+    agentPlaceholder,
     maxHeight = 240,
     onDropFiles,
     accept = DEFAULT_ACCEPT,
@@ -600,7 +607,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(function Pro
             ref={setRefs}
             className="kv-prompt-box__input"
             aria-label={inputLabel}
-            placeholder={placeholder ?? GEN_PLACEHOLDER[task]}
+            placeholder={placeholder ?? (task === 'agent' && agentPlaceholder ? agentPlaceholder : GEN_PLACEHOLDER[task])}
             maxLength={PROMPT_MAX_LENGTH}
             style={{ maxHeight }}
             onInput={onInput}
@@ -613,6 +620,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(function Pro
         <div className="kv-prompt-box__toolbar">
           <div className="kv-prompt-box__toolbar-start">
             <TaskSelect placement={placement} value={task} onChange={(t) => switchTask(t as GenTask)} />
+            {task === 'agent' && agentControl}
             <GenToolbar
               kind={task}
               model={model}
