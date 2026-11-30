@@ -210,7 +210,6 @@ export function seedKiwi(): KwState {
     { action: '调整周上限', target: byName(4).name, before: '2000', after: '3000', hours: 72 },
     { action: '添加成员', target: byName(9).name, before: '', after: 'UI 设计组 · 周上限 2000', hours: 120 },
     { action: '导出', target: 'UI 设计组成员列表', before: '', after: '本周 · 10 人', hours: 130 },
-    { action: '移除成员', target: '吴子轩', before: 'UI 设计组', after: '', hours: 160 },
   ].map((l, i) => ({ id: `log-seed-${i}`, at: now - l.hours * 3_600_000, operator: 'KIVI', action: l.action, target: l.target, before: l.before, after: l.after, scope: '部门 · 设计部 · UI 设计组' }));
 
   return { units, groups, members, logs };
