@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Avatar, Button, EmptyState, Notifier, placeholderImageSrc, ScrollArea, TabItem, Tabs, Toaster, toast } from '@kivi';
 import { useBalance } from '../../data/db';
 import { useDemo } from '../../data/demo';
-import { accessOf, defaultScope, deleteGroup, DIM_LABEL, inScope, isManager, money, scopeLabel, shareOf, statsOf, useKiwi, type KwDim, type KwGroup, type KwScope } from '../../data/kiwi';
+import { accessOf, defaultScope, deleteGroup, inScope, isManager, money, scopeLabel, shareOf, statsOf, useKiwi, type KwDim, type KwGroup, type KwScope } from '../../data/kiwi';
 import { confirm, FlowHost } from '../../flows/dialogs';
 import { attempt } from '../../flows/errors';
 import { DemoPanel } from '../../parts/DemoPanel';
@@ -13,19 +13,18 @@ import { MemberDetail } from './MemberDetail';
 import { AddMemberDialog, MoveMemberDialog, RoleDialog } from './MemberDialogs';
 import { MembersTab, type ListState } from './MembersTab';
 import { QuotaDialog, type QuotaMode } from './QuotaDialog';
-import { LogsTab } from './RecordsTabs';
 import { StatsTab, type PeriodState } from './StatsTab';
 import { periodRange } from '../../parts/kiwi/records';
 
 /*
   用量管理后台（11-27 原型）：账号菜单「用量管理」在新标签页打开（#/app/admin），单独一套页面，不套主站侧栏（11-27 用户定）。
   - 左边侧栏和主站侧栏同一套（GroupSide）：Logo（回 KIVI）、「部门 / 项目」切换、每个部门 / 项目一段；选哪个右边就看哪个
-  - 右边：范围名，选项卡 成员与额度 / 用量统计 / 操作日志（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定）；右上头像；点成员进详情，侧栏不动
+  - 右边：范围名，选项卡 成员与额度 / 用量统计（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定；操作日志 11-30 用户定不放面板，服务端照常记，平台管理员在管理后台查）；右上头像；点成员进详情，侧栏不动
   范围（11-30 用户定）：两个维度分别指定负责人，可以兼任；只管一个组的没有侧栏；超管两个维度都看全部。
   项目维度的消耗、花费按分摊算（1 个项目 100%，2 个各 50%）；额度是人身上的，两个维度看到的一样。
 */
 
-type Tab = 'members' | 'stats' | 'logs';
+type Tab = 'members' | 'stats';
 const ME_AVATAR = placeholderImageSrc('ip-peek', '1:1');
 
 export function UsageAdmin() {
@@ -85,12 +84,6 @@ function Admin() {
   const members = useMemo(() => state.members.filter((m) => inScope(m, scope)), [state.members, scope]);
   // 这个部门 / 项目里的组（调分组、添加成员能选的）
   const unitGroups = useMemo(() => state.groups.filter((g) => g.unitId === scope.unitId), [state.groups, scope.unitId]);
-  const logs = useMemo(() => {
-    if (!scope.unitId) return state.logs;
-    const prefix = `${DIM_LABEL[dim]} - ${scopeLabel(scope, state)}`;
-    // 本机旧数据里的范围还是用「 · 」连的，换成横线再比
-    return state.logs.filter((l) => l.scope?.split(' · ').join(' - ').startsWith(prefix) || members.some((m) => m.name === l.target));
-  }, [state, scope, dim, members]);
 
   // 本周概览：项目维度按分摊算消耗和花费，额度是人身上的不分摊
   const overview = useMemo(() => {
@@ -184,7 +177,6 @@ function Admin() {
                   <Tabs className="app-kw-page__tabs" value={tab} onChange={(v) => setTab(v as Tab)}>
                     <TabItem value="members">成员与额度</TabItem>
                     <TabItem value="stats">用量统计</TabItem>
-                    <TabItem value="logs">操作日志</TabItem>
                   </Tabs>
                   {tab === 'members' && (
                     <>
@@ -229,7 +221,6 @@ function Admin() {
                       }}
                     />
                   )}
-                  {tab === 'logs' && <LogsTab logs={logs} status={load.status} onRetry={load.retry} />}
                 </>
               )}
             </div>
