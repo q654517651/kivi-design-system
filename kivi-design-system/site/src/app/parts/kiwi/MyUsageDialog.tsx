@@ -71,7 +71,7 @@ function MyUsage() {
   const s = statsOf(me, balance);
 
   const columns: Column<KwRecord>[] = [
-    { key: "reason", title: "变更原因", width: 160, render: (r) => r.reason },
+    { key: "reason", title: "名称/内容", width: 160, render: (r) => r.reason },
     {
       key: "model",
       title: "模型",

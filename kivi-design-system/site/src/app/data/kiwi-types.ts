@@ -61,7 +61,7 @@ export interface KwMember {
 export interface KwRecord {
   id: string;
   at: number;
-  /** 变更原因：图片生成 / 视频生成 / 音频生成 / 周额度发放 / 周额度过期 / 临时额度添加 …… */
+  /** 名称 / 内容（表头写「名称/内容」）：图片生成 / 视频生成 / 音频生成 / 周额度发放 / 周额度过期 / 临时额度添加 …… */
   reason: string;
   /** 模型 id，发放、过期、AI 工具这类没有 */
   model?: string;
