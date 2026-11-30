@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Avatar, Button, Dropdown, IconButton, Input, Menu, MenuItem, Tag, toast } from '@kivi';
 import { useBalance } from '../../data/db';
-import { canManageUnit, DIM_LABEL, logExport, ME, MEMBER_ROLE_LABEL, money, pct, placeIn, placeLabel, removeMember, roleOfMember, scopeLabel, shareOf, statsOf, useKiwi, type KwAccess, type KwMember, type KwScope, type KwStats } from '../../data/kiwi';
-import { confirm } from '../../flows/dialogs';
-import { attempt } from '../../flows/errors';
+import { canManageUnit, DIM_LABEL, logExport, ME, MEMBER_ROLE_LABEL, money, pct, placeIn, placeLabel, roleOfMember, scopeLabel, shareOf, statsOf, useKiwi, type KwAccess, type KwMember, type KwScope, type KwStats } from '../../data/kiwi';
 import { downloadCsv, fmtTime, KwTable, Pager, pageOf, useFitRows, type Column, type LoadStatus } from '../../parts/kiwi/ui';
 import type { QuotaMode } from './QuotaDialog';
 
 /*
   成员与额度：搜索、分页（看哪个部门 / 项目 / 组在左栏选）；勾选后出批量操作栏（只对勾了的人生效，筛选不会隐式选中别人）。
   点一行进成员详情，返回时筛选、页码、勾选都还在（状态在 UsagePage 里）。
-  「⋯」：调整周上限、增加临时额度；部门维度还有调整子分组（能管整个部门时）、调整权限、移出部门。
+  「⋯」：调整周上限、增加临时额度；部门维度还有调整子分组（能管整个部门时）、调整权限。没有移出：人一定有部门（部门必填，11-30 用户定），要走只能在 KIVI 管理后台去掉他的权限。
   11-30 用户定：只要是管理员都能调额度；项目成员由 KIVI 自动同步，项目维度只看和调额度，消耗、花费按分摊算。
   调整权限组负责人也能做：在本组里设别人为组负责人、取消别的组负责人（11-27 定）。自己不能改自己的权限、不能移除自己。
 */
@@ -78,20 +76,6 @@ export function MembersTab({
   const unitName = (id: string) => state.units.find((u) => u.id === id)?.name ?? '';
   const projectsText = (m: KwMember) => m.projects.map((p) => placeLabel(p, state)).join('、');
 
-  // 移出只在部门维度：项目成员由 KIVI 自动同步，面板里不能移（11-30 用户定）
-  const remove = (m: Row) =>
-    confirm({
-      title: `把 ${m.name} 移出「${unitName(m.org.unitId)}」？`,
-      description: '只是不在这个部门了，不删除 KIVI 账号；他的历史消耗和操作日志都保留。',
-      confirmText: '移出',
-      onConfirm: async () => {
-        const ok = await attempt(() => removeMember(m.id).then(() => true));
-        if (!ok) throw new Error('remove failed');
-        setList({ selected: list.selected.filter((x) => x !== m.id) });
-        toast.success(`已移出 ${m.name}`);
-      },
-    });
-
   const exportRows = (target: Row[], what: string) => {
     const now = Date.now();
     downloadCsv(
@@ -154,13 +138,8 @@ export function MembersTab({
               <MenuItem onClick={() => onQuota('temp', [m.id])}>增加临时额度</MenuItem>
               {/* 项目维度只看和调额度：成员自动同步、没有子分组、项目负责人在后台指定 */}
               {dim === 'org' && canMove(m.unitId) && <MenuItem onClick={() => onMove([m.id])}>调整子分组</MenuItem>}
-              {/* 自己不能改自己的权限、不能把自己移出（不然自己就管不了了） */}
+              {/* 自己不能改自己的权限（不然自己就管不了了） */}
               {dim === 'org' && m.id !== ME && <MenuItem onClick={() => onRole(m.id, m.unitId)}>调整权限</MenuItem>}
-              {dim === 'org' && m.id !== ME && (
-                <MenuItem variant="danger" onClick={() => void remove(m)}>
-                  移出部门
-                </MenuItem>
-              )}
             </Menu>
           </Dropdown>
         </span>

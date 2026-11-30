@@ -230,7 +230,7 @@ export async function applyQuota(ids: string[], op: QuotaOp, { retry = false, sc
   });
 }
 
-/** 从负责人名单里去掉某人（移出部门、项目、组时） */
+/** 从负责人名单里去掉某人（换组、改权限时） */
 const dropAdmin = (s: KwState, memberId: string, nodeIds: (string | undefined)[]): KwState => ({
   ...s,
   units: s.units.map((u) => (nodeIds.includes(u.id) ? { ...u, adminIds: u.adminIds.filter((a) => a !== memberId) } : u)),
@@ -245,16 +245,6 @@ export async function addMember(person: { id: string; name: string }, org: KwPla
     const m: KwMember = { id: person.id, name: person.name, org, projects: [], weeklyLimit, tempLeft: 0, activity: 0, adoption: NaN, download: NaN, joinedAt: Date.now() };
     kiwi.set((s) => ({ ...s, members: [...s.members, m] }));
     log({ action: '添加成员', target: person.name, after: `${placeLabel(org)} · 周上限 ${weeklyLimit}`, scope: scopeText('org', org) });
-  });
-}
-
-/** 部门维度移出：不在这个部门了（也不在它的项目里），平台账号、历史消耗、日志都留着 */
-export async function removeMember(id: string) {
-  return request(() => {
-    const m = memberOf(id);
-    if (!m) return;
-    kiwi.set((s) => ({ ...dropAdmin(s, id, [m.org.unitId, m.org.groupId, ...m.projects.flatMap((p) => [p.unitId, p.groupId])]), members: s.members.filter((x) => x.id !== id) }));
-    log({ action: '移除成员', target: m.name, before: placeLabel(m.org), scope: scopeText('org', m.org) });
   });
 }
 
