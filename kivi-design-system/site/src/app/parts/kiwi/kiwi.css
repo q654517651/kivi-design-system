@@ -191,6 +191,9 @@
 }
 
 .app-kw-stats dd {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
   margin: var(--spacing-8) 0 0;
   font-size: var(--font-size-20);
   font-weight: var(--font-weight-medium);

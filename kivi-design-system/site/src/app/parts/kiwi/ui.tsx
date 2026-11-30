@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode, type RefObject } from 'react';
-import { Button, Checkbox, EmptyState, IconButton, ScrollArea, Skeleton } from '@kivi';
+import { Button, Checkbox, EmptyState, Icon, IconButton, ScrollArea, Skeleton } from '@kivi';
 import { cx } from '@kivi/utils';
 import { listDelay } from '../../data/api';
 import { demo } from '../../data/demo';
@@ -226,13 +226,17 @@ export function QuotaBar({ parts, className }: { parts: BarPart[]; className?: s
 
 // ---------- 统计格 ----------
 
-export function Stats({ items }: { items: { label: ReactNode; value: ReactNode; hint?: ReactNode }[] }) {
+/** kiwi：数是猕猴桃，数前面带猕猴桃图标（和「我的用量」当前剩余一样），免得和金额看混 */
+export function Stats({ items }: { items: { label: ReactNode; value: ReactNode; hint?: ReactNode; kiwi?: boolean }[] }) {
   return (
     <dl className="app-kw-stats">
       {items.map((it, i) => (
         <div key={i}>
           <dt>{it.label}</dt>
-          <dd>{it.value}</dd>
+          <dd>
+            {it.kiwi && <Icon name="Kiwi" size={20} />}
+            {it.value}
+          </dd>
           {it.hint && <p>{it.hint}</p>}
         </div>
       ))}

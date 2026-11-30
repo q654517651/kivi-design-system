@@ -125,10 +125,10 @@ export function MemberDetail({
 
       <Stats
         items={[
-          { label: '周上限', value: s.weeklyLimit.toLocaleString() },
-          { label: '本周已用', value: s.weekUsed.toLocaleString() },
-          { label: '本周剩余', value: s.weekLeft.toLocaleString() },
-          { label: '临时额度剩余', value: s.tempLeft.toLocaleString() },
+          { label: '周上限', value: s.weeklyLimit.toLocaleString(), kiwi: true },
+          { label: '本周已用', value: s.weekUsed.toLocaleString(), kiwi: true },
+          { label: '本周剩余', value: s.weekLeft.toLocaleString(), kiwi: true },
+          { label: '临时额度剩余', value: s.tempLeft.toLocaleString(), kiwi: true },
           { label: '本周预估花费', value: money(s.cost) },
           { label: '采纳率 / 下载率', value: `${pct(m.adoption)} / ${pct(m.download)}` },
         ]}

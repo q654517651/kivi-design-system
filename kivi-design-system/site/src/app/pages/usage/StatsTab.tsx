@@ -181,9 +181,9 @@ export function StatsTab({
 
       <Stats
         items={[
-          { label: dim === 'project' ? '分摊消耗合计' : '消耗合计', value: total.toLocaleString() },
+          { label: dim === 'project' ? '分摊消耗合计' : '消耗合计', value: total.toLocaleString(), kiwi: true },
           { label: dim === 'project' ? '分摊花费' : '预估花费', value: money(total * 0.035) },
-          { label: '人均消耗', value: members.length ? Math.round(total / members.length).toLocaleString() : '—' },
+          { label: '人均消耗', value: members.length ? Math.round(total / members.length).toLocaleString() : '—', kiwi: true },
           { label: '采纳率', value: pct(avg(members.map((m) => m.adoption))) },
           { label: '下载率', value: pct(avg(members.map((m) => m.download))) },
         ]}
