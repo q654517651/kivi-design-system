@@ -104,7 +104,7 @@ export function StatsTab({
   const exportStats = () => {
     downloadCsv(
       `猕猴桃用量统计-${DIM_LABEL[dim]}-${scopeLabel(scope)}-${periodText}`,
-      ['姓名', '部门 · 组', '项目', ...(dim === 'project' ? ['分摊'] : []), '消耗猕猴桃', '预估花费(美元)', '占比', '采纳率', '下载率'],
+      ['姓名', '部门', '项目', ...(dim === 'project' ? ['分摊'] : []), '消耗猕猴桃', '预估花费(美元)', '占比', '采纳率', '下载率'],
       memberRows.map((m) => [m.name, placeLabel(m.org, state), m.projects.map((p) => placeLabel(p, state)).join('、'), ...(dim === 'project' ? [pct(m.w)] : []), m.used, usd(m.used).slice(1), pct(m.share), pct(m.adoption), pct(m.download)]),
       [`范围：${DIM_LABEL[dim]} · ${scopeLabel(scope)}`, `统计周期：${periodText}`, `数据更新时间：${fmtTime(Date.now())}`, '折算汇率：1 猕猴桃 = 0.035 美元', ...(dim === 'project' ? ['分摊：在 1 个项目算 100%，在 2 个项目各算 50%'] : [])],
     );
@@ -135,7 +135,7 @@ export function StatsTab({
         </span>
       ),
     },
-    { key: 'org', title: '部门 · 组', width: 160, render: (m: MemberRow) => placeLabel(m.org, state) },
+    { key: 'org', title: '部门', width: 176, render: (m: MemberRow) => placeLabel(m.org, state) },
     ...(dim === 'project' ? [{ key: 'w', title: '分摊', width: 72, align: 'right' as const, render: (m: MemberRow) => `${Math.round(m.w * 100)}%` }] : []),
     { key: 'used', title: dim === 'project' ? '分摊消耗' : '消耗猕猴桃', width: 120, align: 'right', render: (m) => m.used.toLocaleString() },
     { key: 'cost', title: dim === 'project' ? '分摊花费' : '预估花费', width: 120, align: 'right', render: (m) => usd(m.used) },
