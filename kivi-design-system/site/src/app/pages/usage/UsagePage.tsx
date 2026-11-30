@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Avatar, Button, EmptyState, Notifier, placeholderImageSrc, ScrollArea, TabItem, Tabs, Toaster, toast } from '@kivi';
 import { useBalance } from '../../data/db';
 import { useDemo } from '../../data/demo';
-import { accessOf, adminsOf, defaultScope, deleteGroup, DIM_LABEL, inScope, isManager, money, ROLE_LABEL, scopeLabel, shareOf, statsOf, useKiwi, type KwDim, type KwGroup, type KwScope } from '../../data/kiwi';
+import { accessOf, defaultScope, deleteGroup, DIM_LABEL, inScope, isManager, money, scopeLabel, shareOf, statsOf, useKiwi, type KwDim, type KwGroup, type KwScope } from '../../data/kiwi';
 import { confirm, FlowHost } from '../../flows/dialogs';
 import { attempt } from '../../flows/errors';
 import { DemoPanel } from '../../parts/DemoPanel';
@@ -20,7 +20,7 @@ import { periodRange } from '../../parts/kiwi/records';
 /*
   用量管理后台（11-27 原型）：账号菜单「用量管理」在新标签页打开（#/app/admin），单独一套页面，不套主站侧栏（11-27 用户定）。
   - 左边侧栏和主站侧栏同一套（GroupSide）：Logo（回 KIVI）、「部门 / 项目」切换、每个部门 / 项目一段；选哪个右边就看哪个
-  - 右边：范围名、负责人，选项卡 成员与额度 / 用量统计 / 操作日志（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定）；右上身份和头像；点成员进详情，侧栏不动
+  - 右边：范围名，选项卡 成员与额度 / 用量统计 / 操作日志（申请在飞书审批里，状态同步不过来，不放申请单，11-27 用户定）；右上头像；点成员进详情，侧栏不动
   范围（11-30 用户定）：两个维度分别指定负责人，可以兼任；只管一个组的没有侧栏；超管两个维度都看全部。
   项目维度的消耗、花费按分摊算（1 个项目 100%，2 个各 50%）；额度是人身上的，两个维度看到的一样。
 */
@@ -104,9 +104,6 @@ function Admin() {
   }, [members, balance, dim]);
 
   const title = scopeLabel(scope, state);
-  const leadNode = group ?? unit;
-  const leadTitle = group ? '组负责人' : dim === 'org' ? '部门负责人' : '项目负责人';
-  const leads = leadNode ? adminsOf(leadNode, role).map((id) => state.members.find((m) => m.id === id)?.name).filter(Boolean) : [];
 
   const removeGroup = (g: KwGroup) =>
     confirm({
@@ -121,10 +118,9 @@ function Admin() {
     });
 
   const goHome = () => (location.hash = '#/app/create');
-  // 右上：角色 + 头像（管理员没有侧栏时，Logo 那个「回 KIVI」也放这里）
+  // 右上：头像（11-30 用户定：不写身份、页头不写负责人）（管理员没有侧栏时，Logo 那个「回 KIVI」也放这里）
   const account = (
     <span className="app-kw-admin__account">
-      <span className="app-kw-muted">{ROLE_LABEL[role]}</span>
       {!hasSide && (
         <Button size={32} variant="ghost-muted" leftIcon="LeftArrowSmall" onClick={goHome}>
           返回 KIVI
@@ -183,11 +179,6 @@ function Admin() {
                 <>
                   <div className="app-kw-page__head">
                     <h1>{title}</h1>
-                    {leadNode && (
-                    <span className="app-kw-page__scope">
-                      {leadTitle}：{leads.join('、') || '未设置'}
-                    </span>
-                  )}
                     {account}
                   </div>
                   <Tabs className="app-kw-page__tabs" value={tab} onChange={(v) => setTab(v as Tab)}>
