@@ -11,7 +11,7 @@ export interface ActionCardProps extends Omit<HTMLAttributes<HTMLElement>, 'titl
   title?: ReactNode;
   /** 说明，13 tertiary（出错是 secondary）。里面可点的一段用 <a className="kv-action-card__link"> */
   description?: ReactNode;
-  /** 操作，靠右：Button 中。生成确认是取消（次要）+ 确认生成（主要），授权是取消（次要）+ 去授权（主要）。出错没有操作 */
+  /** 操作，靠右：按钮 36（照线上，和弹窗底栏一样）。生成确认是取消（次要）+ GenerateButton `label="确认生成"`（猕猴桃 + 消耗数，消耗 0 时换主要 Button），授权是取消（次要）+ 去授权（主要）。出错没有操作 */
   actions?: ReactNode;
 }
 

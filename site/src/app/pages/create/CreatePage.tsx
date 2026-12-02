@@ -23,6 +23,7 @@ import { useBriefLoading } from '../../hooks/useBriefLoading';
 import { isScrollingToBottom, scrollToBottom } from '../../hooks/scrollToBottom';
 import { useOlderPages } from '../../hooks/useOlderPages';
 import { AgentInterrupt, interruptOf } from '../../parts/agent-interrupt';
+import { MemoryManager } from '../../parts/memory';
 import { TaskTags } from '../../parts/task-tags';
 import { AssetInfo, CopyPrompt } from '../../parts/asset-info';
 import { useExpertSession } from '../../parts/expert-session';
@@ -406,6 +407,7 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
           <PromptBox
             style={expertSession.asking || interruptOf(active) ? { display: 'none' } : undefined}
             agentControl={expertSession.bar()}
+            agentActions={<MemoryManager />}
             agentPlaceholder={expertSession.placeholder}
             key={fill?.key}
             defaultValue={fill?.text}

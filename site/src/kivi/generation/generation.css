@@ -1038,6 +1038,25 @@
   margin: auto;
 }
 
+/* 带文字（label，Agent 生成确认卡，照线上）：文字 → 猕猴桃 16 → 消耗数，文字和图标之间 8、图标和数字之间 4。
+   等请求时没有左图标被换成转圈，不用让位 */
+.kv-generate-button[data-label] > .kv-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.kv-generate-button__kiwi {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: var(--spacing-4);
+}
+
+.kv-generate-button[data-label][aria-busy="true"] > .kv-button__label {
+  margin-left: 0;
+}
+
 /* 生成中（画布）：按钮变停止（11-19 照线上 generate-btn）。猕猴桃和消耗数藏起来撑宽度，停止图标 20 叠在正中 */
 .kv-generate-button[data-stop] {
   position: relative;

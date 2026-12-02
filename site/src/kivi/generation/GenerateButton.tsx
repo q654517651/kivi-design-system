@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { Button, type ButtonProps } from '../button';
+import { Icon } from '../Icon';
 import { Popover } from '../tooltip/Popover';
 import { cx } from '../utils';
 import { usePending } from '../hooks';
@@ -7,6 +8,8 @@ import { usePending } from '../hooks';
 export interface GenerateButtonProps extends Omit<ButtonProps, 'variant' | 'leftIcon' | 'rightIcon' | 'children'> {
   /** 这次生成消耗的猕猴桃数，写在图标右边 */
   cost: number | string;
+  /** 猕猴桃前面的文字，比如 Agent 生成确认卡的「确认生成」（照线上：确认生成 + 猕猴桃 + 消耗数）。不传就只有猕猴桃和数字 */
+  label?: ReactNode;
   /**
    * 现在不能生成的原因，比如「请输入画面描述」「请至少上传 1 个视频」。传了按钮置灰、点了不触发，
    * 悬停、键盘聚焦时上面出 Popover 提示写这句（11-17 用户定）。用 aria-disabled 不用 disabled，禁用的按钮收不到悬停
@@ -60,12 +63,13 @@ function LockedStop() {
 
 /**
  * 生成按钮：猕猴桃图标加消耗数，品牌渐变底。就是主要类型的 Button，左图标固定 Kiwi，文字固定是消耗数。
+ * 传 label 时文字在猕猴桃前面（Agent 生成确认卡「确认生成 🥝 4」，36）。
  * 默认中号（32），宽度跟着数字走，最小 64。点了等结果时传 loading，或者让 onClick 返回请求的 Promise：等它的这段时间只在正中转圈（不显示猕猴桃和数字，宽度不变）、不能重复点；条件不满足时传 disabledReason（置灰 + 悬停说为什么），
  * 不用说原因的才直接传 disabled。画布里生成中传 generating + onStop + stopStartedAt，按钮变停止（10 秒内可停止，过了锁定）。
  * Figma「模板 · 主站」页「输入框」分区「生成 · 消耗 99」
  */
 export const GenerateButton = forwardRef<HTMLButtonElement, GenerateButtonProps>(function GenerateButton(
-  { cost, size = 32, disabledReason, onClick, loading, generating, stopStartedAt, stopWindow = 10000, onStop, className, 'aria-label': ariaLabel, ...rest },
+  { cost, label, size = 32, disabledReason, onClick, loading, generating, stopStartedAt, stopWindow = 10000, onStop, className, 'aria-label': ariaLabel, ...rest },
   ref,
 ) {
   const blocked = disabledReason != null && disabledReason !== false && disabledReason !== '';
@@ -120,9 +124,10 @@ export const GenerateButton = forwardRef<HTMLButtonElement, GenerateButtonProps>
       ref={ref}
       size={size}
       variant="primary"
-      leftIcon="Kiwi"
+      leftIcon={label ? undefined : 'Kiwi'}
       className={cx('kv-generate-button', className)}
-      aria-label={ariaLabel ?? `生成，消耗 ${cost} 个猕猴桃`}
+      data-label={label ? '' : undefined}
+      aria-label={ariaLabel ?? `${typeof label === 'string' ? label : '生成'}，消耗 ${cost} 个猕猴桃`}
       loading={loading || pending}
       aria-disabled={blocked || undefined}
       onClick={(e: MouseEvent<HTMLButtonElement>) => {
@@ -132,7 +137,15 @@ export const GenerateButton = forwardRef<HTMLButtonElement, GenerateButtonProps>
       }}
       {...rest}
     >
-      {cost}
+      {label ? (
+        <>
+          {label}
+          <Icon name="Kiwi" className="kv-generate-button__kiwi" />
+          {cost}
+        </>
+      ) : (
+        cost
+      )}
     </Button>
   );
   if (!blocked) return button;
