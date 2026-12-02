@@ -275,6 +275,22 @@
   padding: 0 var(--spacing-16);
 }
 
+/* 工具条（12-02 用户定）：输入框工具条上点了直接做事、不展开的入口，和旁边的无底 Select 一样大：
+   32 高、左右 8、图标 16、常规字重、不设最小宽度；平时没底，悬停、按下同无底。只有 32 */
+.kv-button.kv-button--toolbar {
+  --kv-fill: transparent;
+  --kv-fill-hover: var(--kv-nested-fill-hover, var(--color-bg-fill-container-light-1-hover));
+  --kv-fill-pressed: var(--kv-nested-fill-pressed, var(--color-bg-fill-container-light-1-pressed));
+  --kv-icon-size: 16px;
+  min-width: 0;
+  padding: 0 var(--spacing-8);
+  font-weight: var(--font-weight-regular);
+}
+
+.kv-button--toolbar:is(:disabled, [aria-disabled="true"]) {
+  --kv-fill: transparent;
+}
+
 /* 右图标是下拉箭头，固定 16 */
 .kv-button > .kv-icon:last-child:not(:first-child) {
   width: 16px;

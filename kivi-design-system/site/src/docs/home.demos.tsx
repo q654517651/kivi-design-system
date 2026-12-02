@@ -206,8 +206,8 @@ function RightColumn() {
         description="预计消耗 40 猕猴桃"
         actions={
           <>
-            <Button>取消</Button>
-            <Button variant="primary">确认生成</Button>
+            <Button size={36}>取消</Button>
+            <GenerateButton size={36} label="确认生成" cost={40} />
           </>
         }
       />

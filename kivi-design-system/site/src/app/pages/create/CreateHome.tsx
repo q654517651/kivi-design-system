@@ -11,6 +11,7 @@ import { appendReferences, useReferenceInbox } from '../../data/ref-inbox';
 import { submitTask } from '../../data/tasks';
 import { attempt } from '../../flows/errors';
 import { AgentComposer } from '../../parts/agent-composer';
+import { MemoryManager } from '../../parts/memory';
 import { ExpertDetailHost, expertPlaceholder } from '../../parts/expert-session';
 import { startExpert } from '../../data/experts';
 import type { ChatIntro } from './CreatePage';
@@ -367,6 +368,7 @@ export function CreateHome({
                   skillCategories={SKILL_CATEGORIES}
                   loraOptions={LORAS}
                   agentControl={expertBar}
+                  agentActions={<MemoryManager labeled />}
                   agentPlaceholder={expertPlaceholder(expert)}
                 />
               </div>
