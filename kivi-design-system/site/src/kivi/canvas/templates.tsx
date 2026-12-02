@@ -29,7 +29,7 @@ import './canvas.css';
 */
 
 export interface NodePanelProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  /** 右上角的全屏按钮：IconButton 32 · 无底灰，图标 FullScreen。点了面板放大到屏幕正中 800 × 600、背后加遮罩，提示词框撑满；
+  /** 右上角的全屏按钮：IconButton 32 · 无底灰，图标 FullScreen。点了面板放大到屏幕正中、大小跟着屏幕走（宽 = 屏宽 − 256，800–1200；高 = 屏高 − 160，600–900；四周至少留 32）、背后加遮罩，提示词框撑满；
    *  按钮换成关闭，点关闭、点遮罩、按 Esc、点生成都回到原位（照线上）。写的字、@ 标签都还在 */
   expand?: boolean;
   /** 全屏着没有。传了就是受控 */

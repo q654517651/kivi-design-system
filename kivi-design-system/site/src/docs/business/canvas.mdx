@@ -220,7 +220,7 @@ import { AudioWavePlayground, CanvasHeaderPlayground, ConnectorPlayground, NodeP
 | `onStop` | `() => unknown` | — | 生成中点了停止（照线上：拿到任务号后 10 秒内能停，停了退回猕猴桃、Toast「任务取消成功」）。返回 Promise 时等它的这段转圈 |
 | `cost` | `number` | — | 消耗的猕猴桃数。不传按类型、模型、张数取示例数字（单张 × 张数） |
 | `placeholder` | `string` | `"描述任何你想要生成的内容"` | 没输入时的占位文字 |
-| `expand` | `boolean` | `false` | 右上角的全屏按钮：`IconButton` 32 · 无底灰（`FullScreen`，白 50%，悬停 100%），离边 12。点了面板放大到屏幕正中 800 × 600，背后遮罩黑 60%，动效同弹窗（进 300ms ease-out 淡入 + 96% → 100%，出 200ms ease-in 淡出 + 缩回 96%），提示词框撑满；按钮换成关闭（`Close`），点关闭、点遮罩、按 Esc、点生成都回到原位（照线上）。写的字和 @ 标签都还在 |
+| `expand` | `boolean` | `false` | 右上角的全屏按钮：`IconButton` 32 · 无底灰（`FullScreen`，白 50%，悬停 100%），离边 12。点了面板放大到屏幕正中，大小跟着屏幕走（宽 = 屏宽 − 256，800–1200；高 = 屏高 − 160，600–900；四周至少留 32），背后遮罩黑 60%，动效同弹窗（进 300ms ease-out 淡入 + 96% → 100%，出 200ms ease-in 淡出 + 缩回 96%），提示词框撑满；按钮换成关闭（`Close`），点关闭、点遮罩、按 Esc、点生成都回到原位（照线上）。写的字和 @ 标签都还在 |
 | `expanded` | `boolean` | — | 全屏着没有。传了就是受控 |
 | `defaultExpanded` | `boolean` | `false` | 非受控时一开始全屏没有 |
 | `onExpandedChange` | `(expanded: boolean) => void` | — | 进出全屏 |
