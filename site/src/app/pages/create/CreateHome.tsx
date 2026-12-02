@@ -368,7 +368,7 @@ export function CreateHome({
                   skillCategories={SKILL_CATEGORIES}
                   loraOptions={LORAS}
                   agentControl={expertBar}
-                  agentActions={<MemoryManager />}
+                  agentActions={<MemoryManager labeled />}
                   agentPlaceholder={expertPlaceholder(expert)}
                 />
               </div>

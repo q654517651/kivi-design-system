@@ -28,13 +28,19 @@ export function ButtonPlayground() {
     <Playground<ButtonState>
       controls={[
         { key: 'size', label: '尺寸', type: 'segment', value: '32', options: [['28', '小'], ['32', '中'], ['36', '大']] },
-        { key: 'variant', label: '类型', type: 'segment', value: 'primary', options: [['primary', '主要'], ['secondary', '次要'], ['secondary-muted', '次要灰'], ['ghost', '无底'], ['ghost-muted', '无底灰'], ['danger', '危险'], ['on-media', '浮层']] },
+        { key: 'variant', label: '类型', type: 'segment', value: 'primary', options: [['primary', '主要'], ['secondary', '次要'], ['secondary-muted', '次要灰'], ['ghost', '无底'], ['ghost-muted', '无底灰'], ['toolbar', '工具条'], ['danger', '危险'], ['on-media', '浮层']] },
         { key: 'state', label: '状态', type: 'segment', value: 'default', options: [['default', '默认'], ['hover', '悬停'], ['active', '按下'], ['disabled', '禁用'], ['loading', '加载中']] },
         { key: 'left', label: '左图标', type: 'toggle', value: true },
         { key: 'right', label: '右图标', type: 'toggle', value: false },
         { key: 'text', label: '文字', type: 'text', value: '生成' },
       ]}
-      rules={(s) => (s.variant === 'secondary-muted' || s.variant === 'ghost-muted' ? { size: ['36'], state: ['loading'] } : {})}
+      rules={(s) =>
+        s.variant === 'toolbar'
+          ? { size: ['28', '36'], state: ['loading'], right: true }
+          : s.variant === 'secondary-muted' || s.variant === 'ghost-muted'
+            ? { size: ['36'], state: ['loading'] }
+            : {}
+      }
       media={(s) => s.variant === 'on-media'}
       render={renderButton}
     />

@@ -407,7 +407,7 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
           <PromptBox
             style={expertSession.asking || interruptOf(active) ? { display: 'none' } : undefined}
             agentControl={expertSession.bar()}
-            agentActions={<MemoryManager />}
+            agentActions={<MemoryManager labeled />}
             agentPlaceholder={expertSession.placeholder}
             key={fill?.key}
             defaultValue={fill?.text}
