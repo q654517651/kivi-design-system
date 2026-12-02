@@ -223,7 +223,7 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
           </Menu>
         </Dropdown>
         <span className="tpl-ca__head-actions">
-          <IconButton icon="Add" label="新对话" variant="ghost" onClick={() => setChatId(newCanvasChat(canvasId, chat?.expert ?? expert))} />
+          <IconButton icon="Add" label="新对话" variant="ghost" onClick={() => setChatId(newCanvasChat(canvasId))} />
           <IconButton icon="Fold" label="收起" variant="ghost" onClick={collapse} />
         </span>
       </div>
