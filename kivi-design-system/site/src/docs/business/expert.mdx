@@ -5,7 +5,7 @@ import { ExpertBarPlayground, ExpertCardPlayground, ExpertDetailPlayground, Expe
 
 ## ExpertBar
 
-专家条：在 Agent 输入框顶上显示当前专家，点开换专家。
+专家条：在 Agent 输入框工具条里显示下一条消息用的专家，点开换专家。
 
 <ExpertBarPlayground />
 
@@ -41,7 +41,7 @@ import { ExpertBarPlayground, ExpertCardPlayground, ExpertDetailPlayground, Expe
 | `value` / `defaultValue` / `onValueChange` | `string` / `string` / `(id) => void` | — / 第一个 / — | 当前专家 |
 | `onDetail` | `(expert) => void` | — | 选择浮层里点「详情」，先关浮层再调用 |
 | `placement` | `"top-start"` `"bottom-start"` | `"top-start"` | 浮层往哪边弹：贴底的输入框往上，创作首页往下 |
-| `disabled` | `boolean` | `false` | Agent 回复进行中：不能换专家 |
+| `disabled` | `boolean` | `false` | 禁用选择器。Agent 回复中也能换（换的是下一条消息的专家），不用禁用 |
 
 ### ExpertCard
 
