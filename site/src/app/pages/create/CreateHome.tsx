@@ -13,7 +13,7 @@ import { attempt } from '../../flows/errors';
 import { AgentComposer } from '../../parts/agent-composer';
 import { MemoryManager } from '../../parts/memory';
 import { ExpertDetailHost, expertPlaceholder } from '../../parts/expert-session';
-import { startExpert } from '../../data/experts';
+import { selectExpert } from '../../data/experts';
 import type { ChatIntro } from './CreatePage';
 import { useCanvasCards } from '../../parts/canvas-card';
 import type { ExploreTab } from '../explore';
@@ -126,16 +126,16 @@ export function CreateHome({
     try {
       const chat = await attempt(() => createChat(s.text.trim().slice(0, 20) || '新对话'));
       if (!chat) return false;
-      // Agent：把这句话（连同参考区的素材）发出去，进对话页看它回复。首页的专家带进新对话（留「XX 加入对话」）
+      // Agent：把这句话（连同参考区的素材）发出去，进对话页看它回复。首页选中的专家带进新对话
       if (s.task === 'agent') {
-        startExpert({ kind: 'chat', id: chat.id }, expert);
+        selectExpert({ kind: 'chat', id: chat.id }, expert);
         // 切换器：需求明显属于别的专家，先不发，进对话页在输入框的位置问，选了再发（和从首页进画布一样）
         if (suggestExpert(expert, s.text)) {
           onSubmit(chat.id, { text: s.text, references: s.references });
           return;
         }
         const sent = await attempt(() =>
-          sendAgent(chat.id, { text: s.text, refs: s.references.map((r) => ({ type: r.type, src: r.src ?? '', name: r.name, duration: r.duration })) }),
+          sendAgent(chat.id, { text: s.text, refs: s.references.map((r) => ({ type: r.type, src: r.src ?? '', name: r.name, duration: r.duration })) }, expert),
         );
         if (!sent) {
           await attempt(() => deleteChat(chat.id));

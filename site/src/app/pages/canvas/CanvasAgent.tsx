@@ -23,7 +23,6 @@ import { attempt } from '../../flows/errors';
 import { isMediaNode } from '../../rules/canvas';
 import { AgentComposer, type AgentComposerHandle, type AgentComposerMessage } from '../../parts/agent-composer';
 import { useExpertSession } from '../../parts/expert-session';
-import { startExpert } from '../../data/experts';
 import { GENERAL_EXPERT } from '../../../docs/business/expert-data';
 import { AgentTurn } from '../create/AgentTurn';
 import { AgentInterrupt, interruptOf } from '../../parts/agent-interrupt';
@@ -70,8 +69,7 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
   const [picked, setChatId] = useState<string | undefined>(chats[0]?.id);
   useEffect(() => {
     if (picked || db.get().canvasChats.some((c) => c.canvasId === canvasId)) return;
-    const id = newCanvasChat(canvasId);
-    startExpert({ kind: 'canvas', id }, expert);
+    const id = newCanvasChat(canvasId, expert);
     setChatId(id);
   }, [canvasId, picked]);
   const chatId = picked ?? chats[0]?.id ?? '';
@@ -140,21 +138,21 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId, intro]);
 
-  // 专家模式：输入框顶上的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
+  // 专家模式：输入框底部的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
   const [fill, setFill] = useState<{ text: string; key: number }>();
   const expertSession = useExpertSession({
     target: { kind: 'canvas', id: chatId },
     fill: (text) => setFill({ text, key: Date.now() }),
-    disabled: !!active,
   });
 
   /** 发给 Agent 之前过一下专家：需求明显属于别的专家就先问 */
-  const sendChecked = (m: AgentComposerMessage) => expertSession.guard(m.text, () => send(m));
-  const send = ({ text, attachments: atts, mode }: AgentComposerMessage) =>
+  const sendChecked = (m: AgentComposerMessage) => expertSession.guard(m.text, (handler) => send(m, handler));
+  const send = ({ text, attachments: atts, mode }: AgentComposerMessage, handler: string) =>
     void attempt(() =>
       sendAgent(
         chatId,
         { text, refs: atts.map((a) => ({ type: a.type, src: a.video ?? a.src ?? '', name: a.name, duration: a.duration, nodeId: nodeIdOf(a) })) },
+        handler,
         { canvasId, mode },
       ),
     );
@@ -225,7 +223,7 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
           </Menu>
         </Dropdown>
         <span className="tpl-ca__head-actions">
-          <IconButton icon="Add" label="新对话" variant="ghost" onClick={() => setChatId(newCanvasChat(canvasId))} />
+          <IconButton icon="Add" label="新对话" variant="ghost" onClick={() => setChatId(newCanvasChat(canvasId, chat?.expert ?? expert))} />
           <IconButton icon="Fold" label="收起" variant="ghost" onClick={collapse} />
         </span>
       </div>
@@ -241,7 +239,6 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
           ) : (
             // 专家记录按时间和 Agent 的回合排在一起
             [
-              ...chatTurns.map((t: AgentTurnData) => ({ at: t.createdAt, el: <AgentTurn key={t.id} turn={t} tasks={taskMap} assets={assetMap} renderTask={renderTask} regenerate={false} /> })),
               ...expertSession.notes.map((n) => ({
                 at: n.createdAt,
                 el: (
@@ -250,6 +247,7 @@ export function CanvasAgent({ canvasId, skill, intro, expert = GENERAL_EXPERT, o
                   </ExpertRecord>
                 ),
               })),
+              ...chatTurns.map((t: AgentTurnData) => ({ at: t.createdAt, el: <AgentTurn key={t.id} turn={t} tasks={taskMap} assets={assetMap} renderTask={renderTask} regenerate={false} /> })),
             ]
               .sort((a, b) => a.at - b.at)
               .map((x) => x.el)

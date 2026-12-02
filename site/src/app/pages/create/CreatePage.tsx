@@ -125,11 +125,10 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
   const [more, setMore] = useState<TileMenuState | null>(null);
   const [menu, setMenu] = useState<TileMenuState | null>(null);
 
-  // 专家模式：输入框顶上的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
+  // 专家模式：输入框底部的专家条、对话里的记录、需求不对口时的确认卡（parts/expert-session.tsx）
   const expertSession = useExpertSession({
     target: { kind: 'chat', id: chat.id },
     fill: (text) => setFill({ key: Date.now(), task: 'agent', text, params: {}, count: 1 }),
-    disabled: !!active,
   });
 
   const feed = useRef<HTMLDivElement>(null);
@@ -220,9 +219,9 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
   };
 
   /** 发给 Agent：带上参考区的素材，发出去后参考区清空（像聊天发附件） */
-  const ask = async (text: string, withRefs = refs) => {
+  const ask = async (expert: string, text: string, withRefs = refs) => {
     const sent = await attempt(() =>
-      sendAgent(chat.id, { text, refs: withRefs.map((r) => ({ type: r.type, src: r.src ?? '', name: r.name, duration: r.duration })) }),
+      sendAgent(chat.id, { text, refs: withRefs.map((r) => ({ type: r.type, src: r.src ?? '', name: r.name, duration: r.duration })) }, expert),
     );
     if (sent && withRefs.length) setRefs([]);
     // 没发出去：告诉输入框别清空提示词
@@ -234,7 +233,7 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
   useEffect(() => {
     if (!intro || introSeen.current) return;
     introSeen.current = true;
-    expertSession.guard(intro.text, () => void ask(intro.text, intro.references));
+    expertSession.guard(intro.text, (expert) => ask(expert, intro.text, intro.references));
     onIntroDone?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intro]);
@@ -242,7 +241,7 @@ function ChatView({ chat, intro, onIntroDone }: { chat: Chat; intro?: ChatIntro;
   const submit = (s: PromptBoxSubmit) => {
     // 返回请求的 Promise：输入框等它的时候生成按钮转圈、不能重复提交
     // Agent：需求明显属于别的专家时先出确认卡，选了再发（不用重发）
-    if (s.task === 'agent') return expertSession.guard(s.text, () => void ask(s.text, s.references));
+    if (s.task === 'agent') return expertSession.guard(s.text, (expert) => ask(expert, s.text, s.references));
     const input = genTaskInput(s, where);
     if (input) return run(input);
   };
