@@ -5,7 +5,7 @@ import { ExpertBarPlayground, ExpertCardPlayground, ExpertDetailPlayground, Expe
 
 ## ExpertBar
 
-专家条：在 Agent 输入框顶上显示当前专家，点开换专家。
+Agent 输入框底部的专家选择器显示下一条消息选用的专家，回复期间也能点开改选。当前回复仍由原专家完成。
 
 <ExpertBarPlayground />
 
@@ -23,7 +23,7 @@ import { ExpertBarPlayground, ExpertCardPlayground, ExpertDetailPlayground, Expe
 
 ## ExpertRecord
 
-专家记录：对话里专家加入、切换留的一行。
+消息发送时，第一位接手的专业专家会留下一条加入记录。此后只有实际接手的专家发生变化，才显示切换记录。发送前连续改选以最终选择为准。
 
 <ExpertRecordPlayground />
 
@@ -41,7 +41,7 @@ import { ExpertBarPlayground, ExpertCardPlayground, ExpertDetailPlayground, Expe
 | `value` / `defaultValue` / `onValueChange` | `string` / `string` / `(id) => void` | — / 第一个 / — | 当前专家 |
 | `onDetail` | `(expert) => void` | — | 选择浮层里点「详情」，先关浮层再调用 |
 | `placement` | `"top-start"` `"bottom-start"` | `"top-start"` | 浮层往哪边弹：贴底的输入框往上，创作首页往下 |
-| `disabled` | `boolean` | `false` | Agent 回复进行中：不能换专家 |
+| `disabled` | `boolean` | `false` | 禁用选择器。创作对话和画布 Agent 在回复期间均保持可选 |
 
 ### ExpertCard
 

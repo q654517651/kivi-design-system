@@ -2,11 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { ActionCard, Button, ExpertBar, ExpertDetail, type ExpertItem } from '@kivi';
 import { EXPERTS, GENERAL_EXPERT, expertOf, suggestExpert, type ExpertSuggestion } from '../../docs/business/expert-data';
 import { useDB } from '../data/db';
-import { declineExpert, switchExpert, type ExpertTarget } from '../data/experts';
+import { declineExpert, selectExpert, type ExpertTarget } from '../data/experts';
 
 /*
-  专家模式在一段对话里（主站对话页、画布 Agent 共用）：输入框顶上的专家条、专家详情、切换器（需求不对口时的确认卡）。
-  专家记在这段对话上（data/experts.ts），换专家在对话里留记录。专家的技能是后台配好的，这里不能增删。
+  专家模式在一段对话里（主站对话页、画布 Agent 共用）：输入框底部的专家条、专家详情、切换器（需求不对口时的确认卡）。
+  专家记在这段对话上（data/experts.ts），发送时按实际接手的专家留记录。专家的技能是后台配好的，这里不能增删。
   是否对口按 expert-data.ts 里的关键词判断（演示用：线上是模型按后台配的定位、擅长、示例提问判断）
 */
 
@@ -63,39 +63,41 @@ export function switchReason(current: string, s: ExpertSuggestion): ReactNode {
   );
 }
 
-export function useExpertSession({ target, fill, disabled }: { target: ExpertTarget; fill: (text: string) => void; disabled?: boolean }) {
+type SendWithExpert = (expert: string) => void | Promise<boolean>;
+
+export function useExpertSession({ target, fill }: { target: ExpertTarget; fill: (text: string) => void }) {
   const x = useDB((s) => (target.kind === 'chat' ? s.chats.find((c) => c.id === target.id) : s.canvasChats.find((c) => c.id === target.id)));
   const expert = x?.expert ?? GENERAL_EXPERT;
   const [detail, setDetail] = useState<ExpertItem | null>(null);
   // 需求不对口：先停住这次发送，等用户选「不换，继续」或「切换并继续」
-  const [ask, setAsk] = useState<{ suggest: ExpertSuggestion; go: () => void } | null>(null);
+  const [pending, setAsk] = useState<{ chatId: string; from: string; suggest: ExpertSuggestion; go: SendWithExpert } | null>(null);
+  const ask = pending?.chatId === target.id ? pending : null;
 
   const bar = (placement: 'top-start' | 'bottom-start' = 'top-start') => (
     <ExpertBar
       experts={EXPERTS}
       value={expert}
-      onValueChange={(id) => switchExpert(target, id)}
+      onValueChange={(id) => selectExpert(target, id)}
       onDetail={setDetail}
       placement={placement}
-      disabled={disabled}
     />
   );
 
   /** 切换器：发给 Agent 之前过一下，需求明显属于别的专家就先问（通用专家下也问），不然直接发 */
-  const guard = (text: string, go: () => void) => {
+  const guard = (text: string, go: SendWithExpert) => {
     const s = suggestExpert(expert, text, x?.expertDeclined);
     if (s) {
-      setAsk({ suggest: s, go });
+      setAsk({ chatId: target.id, from: expert, suggest: s, go });
       return;
     }
-    go();
+    return go(expert);
   };
 
   /** 停在输入框的位置，替换掉输入框 */
   const askCard: ReactNode = ask && (
     <ActionCard
       title={`这个需求更适合${ask.suggest.expert.name}`}
-      description={switchReason(expert, ask.suggest)}
+      description={switchReason(ask.from, ask.suggest)}
       actions={
         <>
           <Button
@@ -103,7 +105,7 @@ export function useExpertSession({ target, fill, disabled }: { target: ExpertTar
             onClick={() => {
               declineExpert(target, ask.suggest.expert.id);
               setAsk(null);
-              ask.go();
+              ask.go(ask.from);
             }}
           >
             不换，继续
@@ -111,9 +113,9 @@ export function useExpertSession({ target, fill, disabled }: { target: ExpertTar
           <Button
             variant="primary"
             onClick={() => {
-              switchExpert(target, ask.suggest.expert.id);
+              selectExpert(target, ask.suggest.expert.id);
               setAsk(null);
-              ask.go();
+              ask.go(ask.suggest.expert.id);
             }}
           >
             切换并继续
@@ -128,9 +130,9 @@ export function useExpertSession({ target, fill, disabled }: { target: ExpertTar
       detail={detail}
       current={expert}
       onClose={() => setDetail(null)}
-      onInvite={(e, on) => switchExpert(target, on ? e.id : GENERAL_EXPERT)}
+      onInvite={(e, on) => selectExpert(target, on ? e.id : GENERAL_EXPERT)}
       onExample={(e, text) => {
-        switchExpert(target, e.id);
+        selectExpert(target, e.id);
         fill(text);
       }}
     />

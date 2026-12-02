@@ -21,7 +21,7 @@ export interface ExpertBarProps extends Omit<HTMLAttributes<HTMLDivElement>, 'de
   onDetail?: (expert: ExpertItem) => void;
   /** 选择浮层往哪边弹：贴底部的输入框往上（默认），创作首页往下 */
   placement?: 'top-start' | 'bottom-start';
-  /** 不能换专家：Agent 回复进行中 */
+  /** 禁用专家选择器 */
   disabled?: boolean;
 }
 

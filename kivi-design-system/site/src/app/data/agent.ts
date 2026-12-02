@@ -1,3 +1,5 @@
+import { GENERAL_EXPERT } from '../../docs/business/expert-data';
+import { withSentExpert } from './experts';
 import { ApiError, request } from './api';
 import { DEMO_QUESTIONS, LARK_TITLE, kindOf, scriptOf, pickScript, type Beat, type ScriptGenerate } from './agent-scripts';
 import { db } from './db';
@@ -241,19 +243,27 @@ if (typeof window !== 'undefined') tick();
 // ---------- 动作 ----------
 
 /** 发一条消息给 Agent：对话里多一轮，开始播剧本。断网会抛错 */
-export function sendAgent(chatId: string, user: AgentUserMessage, canvas?: AgentTurn['canvas']): Promise<AgentTurn> {
+export function sendAgent(chatId: string, user: AgentUserMessage, expert: string, canvas?: AgentTurn['canvas']): Promise<AgentTurn> {
   return request(() => {
     const now = Date.now();
     const d = demo.get();
     // 一次只等一张卡：问题卡和飞书授权互斥（演示开关里也是开一个关一个）
     const asks: NonNullable<AgentTurn['asks']> = d.askQuestion ? ['question'] : d.larkAuth ? ['lark'] : [];
-    const turn: AgentTurn = { id: uid('ag'), chatId, user, script: pickScript(kindOf(user.refs)), step: 0, beatAt: now, status: 'running', blocks: [], createdAt: now, canvas, ...(asks.length ? { asks } : {}) };
+    const turn: AgentTurn = { id: uid('ag'), chatId, user, expert, script: pickScript(kindOf(user.refs)), step: 0, beatAt: now, status: 'running', blocks: [], createdAt: now, canvas, ...(asks.length ? { asks } : {}) };
     db.set((s) => ({
       ...s,
       agentTurns: [...s.agentTurns, turn],
-      chats: s.chats.map((c) => (c.id === chatId ? { ...c, updatedAt: now, items: [...c.items, { kind: 'agent', id: turn.id }] } : c)),
+      chats: s.chats.map((c) => {
+        if (c.id !== chatId) return c;
+        const chat = withSentExpert(c, expert, s.agentTurns, now);
+        return { ...chat, updatedAt: now, items: [...chat.items, { kind: 'agent', id: turn.id }] };
+      }),
       // 画布对话：第一句话当标题
-      canvasChats: s.canvasChats.map((c) => (c.id === chatId ? { ...c, updatedAt: now, title: c.title === NEW_CHAT ? user.text.slice(0, 20) || NEW_CHAT : c.title } : c)),
+      canvasChats: s.canvasChats.map((c) => {
+        if (c.id !== chatId) return c;
+        const title = c.title === NEW_CHAT ? user.text.slice(0, 20) || NEW_CHAT : c.title;
+        return { ...withSentExpert(c, expert, s.agentTurns, now), updatedAt: now, title };
+      }),
     }));
     tick();
     return turn;
@@ -264,8 +274,8 @@ export function sendAgent(chatId: string, user: AgentUserMessage, canvas?: Agent
 export const NEW_CHAT = '新对话';
 
 /** 画布右侧 Agent 新开一条对话 */
-export function newCanvasChat(canvasId: string): string {
-  const chat = { id: uid('cc'), canvasId, title: NEW_CHAT, updatedAt: Date.now() };
+export function newCanvasChat(canvasId: string, expert = GENERAL_EXPERT): string {
+  const chat = { id: uid('cc'), canvasId, expert, title: NEW_CHAT, updatedAt: Date.now() };
   db.set((s) => ({ ...s, canvasChats: [chat, ...s.canvasChats] }));
   return chat.id;
 }
