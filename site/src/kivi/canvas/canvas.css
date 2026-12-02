@@ -800,7 +800,7 @@
   margin-right: calc(var(--spacing-12) + 32px - var(--spacing-16) + var(--spacing-8));
 }
 
-/* 全屏（照线上 bottom-panel-fullscreen-layer）：面板挪进 body 上的遮罩，屏幕正中 800 × 600，提示词框撑满、模型选择栏贴底；
+/* 全屏（照线上 bottom-panel-fullscreen-layer）：面板挪进 body 上的遮罩，屏幕正中，大小跟着屏幕走（宽 = 屏宽 − 256，800–1200；高 = 屏高 − 160，600–900；四周至少留 32），提示词框撑满、模型选择栏贴底；
    遮罩黑 60%、不模糊，动效同弹窗：进 300ms ease-out 淡入 + 面板 96% → 100%，出 200ms ease-in 淡出 + 缩回 96%。面板不重建，平时和全屏都包在 host 里（不占布局） */
 .kv-node-panel__slot,
 .kv-node-panel__host {
@@ -842,10 +842,9 @@
 }
 
 .kv-node-panel[data-fullscreen] {
-  width: 800px;
-  max-width: calc(100vw - var(--spacing-32) * 2);
-  height: 600px;
-  max-height: calc(100vh - var(--spacing-32) * 2);
+  /* 12-02 用户定：原来照线上固定 800 × 600，大屏上太小。1440 × 900 约 1184 × 740，1920 × 1080 是 1200 × 900，小屏照旧四周留 32 */
+  width: min(clamp(800px, 100vw - 256px, 1200px), 100vw - var(--spacing-32) * 2);
+  height: min(clamp(600px, 100vh - 160px, 900px), 100vh - var(--spacing-32) * 2);
 }
 
 .kv-node-panel[data-fullscreen] > .kv-node-panel__prompt {
