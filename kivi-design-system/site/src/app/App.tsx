@@ -106,23 +106,24 @@ export function KiviApp({
     onNavigate(next);
   };
   // 新建画布进画布页（创作首页「画布」提交、探索页应用画布、技能「使用」）：在点的时候就建好，带着 id 进去。
-  // 创作首页「画布」输入框里发的那句话，进去后 Agent 接着发
-  const [canvasIntro, setCanvasIntro] = useState<AgentComposerMessage | undefined>();
-  // 专家模式：首页当前选的专家（记住用户最近一次的选择），新对话、新画布带上它；已有的对话、画布各记各的
+  // 从首页进入画布时，只有这块画布带上首页选择的专家和待发送消息。
+  const [canvasEntry, setCanvasEntry] = useState<{ id: string; expert: string; message?: AgentComposerMessage }>();
+  // 生成和画布首页共用最近选择，历史对话各自保存专家。
   const [expert, setExpert] = useState(GENERAL_EXPERT);
   // 切换器要问的首页 Agent 需求：先不发，带进新对话页，问完再发
   const [chatIntro, setChatIntro] = useState<(ChatIntro & { chatId: string }) | undefined>();
   const openCanvas = (message?: AgentComposerMessage, withSkill?: string) => {
-    setSelected({ kind: 'canvas', id: ensureCanvas() });
+    const id = ensureCanvas();
+    setSelected({ kind: 'canvas', id });
     setSkill(withSkill);
-    setCanvasIntro(message && typeof message === 'object' && 'text' in message ? message : undefined);
+    setCanvasEntry({ id, expert, message: message && typeof message === 'object' && 'text' in message ? message : undefined });
     onNavigate('canvas');
   };
   // 打开已有的那块画布（创作首页最近项目、资产页画布卡）
   const openCanvasById = (id: string) => {
     setSelected({ kind: 'canvas', id });
     setSkill(undefined);
-    setCanvasIntro(undefined);
+    setCanvasEntry(undefined);
     onNavigate('canvas');
   };
   // 直接进画布页没带画布（比如新 Tab 打开）：打开最近改过的那块
@@ -156,6 +157,7 @@ export function KiviApp({
           onOpen={(kind, id) => {
             setSelected({ kind, id });
             setSkill(undefined);
+            setCanvasEntry(undefined);
             onNavigate(kind === 'canvas' ? 'canvas' : 'create');
           }}
         />
@@ -250,12 +252,12 @@ export function KiviApp({
           key={canvasId}
           canvasId={canvasId}
           onCanvasChange={(id) => {
-            setCanvasIntro(undefined);
+            setCanvasEntry(undefined);
             setSelected({ kind: 'canvas', id });
           }}
           skill={skill}
-          intro={canvasIntro}
-          expert={expert}
+          intro={canvasEntry?.id === canvasId ? canvasEntry.message : undefined}
+          expert={canvasEntry?.id === canvasId ? canvasEntry.expert : GENERAL_EXPERT}
           onHome={() => navigate('create')}
         />
       )}
