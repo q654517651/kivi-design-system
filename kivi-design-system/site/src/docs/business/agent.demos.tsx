@@ -4,6 +4,7 @@ import {
   AskRecord,
   Button,
   FileCard,
+  GenerateButton,
   MentionChip,
   MessageFeedback,
   SkillCard,
@@ -307,8 +308,8 @@ function renderActionCard(s: ActionCardState) {
         description="请先授权 Kivi 以你的身份访问飞书；授权完成后会自动继续"
         actions={
           <>
-            <Button variant="secondary">取消</Button>
-            <Button variant="primary">去授权</Button>
+            <Button size={36} variant="secondary">取消</Button>
+            <Button size={36} variant="primary">去授权</Button>
           </>
         }
       />
@@ -324,8 +325,8 @@ function renderActionCard(s: ActionCardState) {
       }
       actions={
         <>
-          {s.secondary && <Button>取消</Button>}
-          <Button variant="primary">确认生成</Button>
+          {s.secondary && <Button size={36}>取消</Button>}
+          <GenerateButton size={36} label="确认生成" cost={40} />
         </>
       }
     />

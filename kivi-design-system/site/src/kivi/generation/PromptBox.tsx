@@ -147,6 +147,8 @@ export interface PromptBoxProps extends Omit<HTMLAttributes<HTMLDivElement>, 'on
   placeholder?: string;
   /** Agent 模式工具条里「Agent」右边的控件：放专家条（ExpertBar）。图片、视频、音频不显示 */
   agentControl?: ReactNode;
+  /** Agent 模式工具条里「技能」后面的控件：放管理记忆（脑图标，和画布 Agent 输入框同一个）。图片、视频、音频不显示 */
+  agentActions?: ReactNode;
   /** Agent 模式的占位文字（不传 placeholder 时用）：邀请了专家换成「告诉 XX 你想做什么，可以上传参考」 */
   agentPlaceholder?: string;
   /** 提示词最高多高，超过就在里面滚动，数字按 px。不传走 PromptInput 的默认（最多 6 行） */
@@ -216,6 +218,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(function Pro
     onPickSkill,
     placeholder,
     agentControl,
+    agentActions,
     agentPlaceholder,
     maxHeight = 240,
     onDropFiles,
@@ -636,6 +639,7 @@ export const PromptBox = forwardRef<HTMLDivElement, PromptBoxProps>(function Pro
               params={paramsNow(task)}
               onParamsChange={(p) => setParams({ ...params, [task]: p })}
             />
+            {task === 'agent' && agentActions}
           </div>
           <div className="kv-prompt-box__toolbar-end">
             <GenActions

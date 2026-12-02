@@ -216,11 +216,11 @@ export const QuestionPanel = forwardRef<HTMLElement, QuestionPanelProps>(functio
           </QuestionContext.Provider>
           <div className="kv-question-panel__actions">
             {skip && (
-              <Button variant="ghost" onClick={onSkip} disabled={disabled}>
+              <Button size={36} variant="ghost" onClick={onSkip} disabled={disabled}>
                 {skipText}
               </Button>
             )}
-            <Button variant="primary" onClick={onSubmit} disabled={disabled || !canSubmit}>
+            <Button size={36} variant="primary" onClick={onSubmit} disabled={disabled || !canSubmit}>
               {submitText}
             </Button>
           </div>

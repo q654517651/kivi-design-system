@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionCard, Button, QuestionOption, QuestionPanel } from '@kivi';
+import { ActionCard, Button, GenerateButton, QuestionOption, QuestionPanel } from '@kivi';
 import { answerConfirm, answerLark, answerQuestion } from '../data/agent';
 import { LARK_DESCRIPTION } from '../data/agent-scripts';
 import type { AgentBlock, AgentQuestion, AgentTurn } from '../data/types';
@@ -40,7 +40,7 @@ export function AgentInterrupt({ turn, className, onLocate }: AgentInterruptProp
       title={`是否确认${card.nodeIds.length}个节点生成?`}
       description={
         <>
-          {card.cost > 0 && `预计消耗 ${card.cost}猕猴桃 · `}
+          {card.cost > 0 && `预计消耗 ${card.cost}猕猴桃，`}
           <a className="kv-action-card__link" href="#" onClick={(e) => (e.preventDefault(), onLocate?.(card.nodeIds))}>
             点击查看节点参数
           </a>
@@ -48,12 +48,17 @@ export function AgentInterrupt({ turn, className, onLocate }: AgentInterruptProp
       }
       actions={
         <>
-          <Button variant="secondary" onClick={() => answerConfirm(turn.id, false)}>
+          <Button size={36} variant="secondary" onClick={() => answerConfirm(turn.id, false)}>
             取消
           </Button>
-          <Button variant="primary" onClick={() => answerConfirm(turn.id, true)}>
-            确认生成
-          </Button>
+          {/* 照线上：按钮上带猕猴桃和消耗数，消耗 0 时不带 */}
+          {card.cost > 0 ? (
+            <GenerateButton size={36} label="确认生成" cost={card.cost} onClick={() => answerConfirm(turn.id, true)} />
+          ) : (
+            <Button size={36} variant="primary" onClick={() => answerConfirm(turn.id, true)}>
+              确认生成
+            </Button>
+          )}
         </>
       }
     />
@@ -138,10 +143,10 @@ function LarkCard({ turnId, title, className }: { turnId: string; title: string;
       description={LARK_DESCRIPTION}
       actions={
         <>
-          <Button variant="secondary" disabled={authorizing} onClick={() => answerLark(turnId, false)}>
+          <Button size={36} variant="secondary" disabled={authorizing} onClick={() => answerLark(turnId, false)}>
             取消
           </Button>
-          <Button variant="primary" loading={authorizing} onClick={authorize}>
+          <Button size={36} variant="primary" loading={authorizing} onClick={authorize}>
             去授权
           </Button>
         </>
