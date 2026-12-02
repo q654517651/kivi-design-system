@@ -110,7 +110,7 @@ export interface ExpertNote {
 
 /** 一段对话里的专家（专家模式）。没有就是通用专家 */
 export interface ChatExpert {
-  /** 专家 id（docs/business/expert-data.ts） */
+  /** 输入框为下一条消息选中的专家 id */
   expert?: string;
   /** 专家参与过：第一次留「加入对话」，之后留「已切换为」 */
   expertJoined?: boolean;
@@ -315,6 +315,8 @@ export interface AgentTurn {
   id: string;
   chatId: string;
   user: AgentUserMessage;
+  /** 本轮实际接手的专家，在发送时确定；旧回合没有此字段 */
+  expert?: string;
   /** 用的哪个剧本（data/agent-scripts.ts） */
   script: string;
   /** 剧本走到第几步 */
